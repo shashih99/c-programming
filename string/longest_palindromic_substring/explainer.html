@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Longest palindromic substring</title>
+<meta name="claude:search" content="An interactive explainer of the expand-around-center solution to the longest palindromic substring problem (LeetCode 5), written in C. Step through a string one comparison at a time and watch the left and right pointers grow a palindrome from each center while the matching line of C code lights up. Black and white with a mint field, with diagrams of odd and even centers, the length and start formulas, a complexity comparison with DP and Manacher's algorithm, and references.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#0a0a0a,#eafff1);--mint:light-dark(#b8f5d0,#0f2a1c);--mintInk:light-dark(#0a0a0a,#b8f5d0);--soft:light-dark(#5a5a5a,#9fbfaa);--line:light-dark(#0a0a0a,#b8f5d0);--fill:light-dark(#0a0a0a,#b8f5d0);--fillInk:light-dark(#fff,#000);--codeBg:light-dark(#f4f4f4,#0b0b0b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,52px)}
+h2{font-size:clamp(24px,3.2vw,34px);margin-top:0}
+h3{font-size:19px;line-height:1.25}
+p{margin:0 0 1em;max-width:68ch}
+code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+code{overflow-wrap:anywhere;font-size:.92em}
+pre,.scroll{overflow-x:auto}
+a{color:inherit;text-underline-offset:3px}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{padding-bottom:20px}
+header p{color:var(--soft);font-size:17px}
+nav.scroll{display:flex;gap:18px;white-space:nowrap;padding:10px 0 0;font-size:15px}
+nav.scroll a{flex:none}
+
+/* stepper: the mint field */
+#lab{background:var(--mint);color:var(--mintInk)}
+.lab{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:900px){.lab{grid-template-columns:minmax(0,1fr)}}
+form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:18px}
+label{font-weight:600}
+input{font:16px "JetBrains Mono",monospace;padding:10px 12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;width:min(100%,260px);min-height:44px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.pri{background:var(--fill);color:var(--fillInk)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--line);outline-offset:3px}
+button:disabled{opacity:.4;cursor:default}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:-8px 0 18px}
+.presets button{min-height:36px;font:14px "JetBrains Mono",monospace;padding:0 10px;border-width:1px}
+.tape{display:flex;gap:6px;padding:28px 4px 8px}
+.cell{flex:0 0 46px;text-align:center;position:relative}
+.ch{height:52px;display:grid;place-items:center;font:600 24px "JetBrains Mono",monospace;border:2px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.ghost .ch{border-style:dashed;opacity:.45;font-size:15px;font-weight:400}
+.pal .ch{background:var(--fill);color:var(--fillInk)}
+.cmp .ch{outline:4px solid var(--line);outline-offset:3px}
+.miss .ch{text-decoration:line-through}
+.idx{font:13px "JetBrains Mono",monospace;margin-top:6px;opacity:.75}
+.ptr{position:absolute;top:-24px;left:0;right:0;font:600 14px "JetBrains Mono",monospace}
+.best{height:6px;margin-top:6px;border-radius:3px}
+.isbest .best{background:var(--fill)}
+.ctr{position:absolute;top:-24px;font:600 14px Inter,sans-serif}
+.msg{font-size:18px;line-height:1.45;min-height:3.2em;margin:14px 0 16px;max-width:none}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.prog{font:14px "JetBrains Mono",monospace;margin-left:auto}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:22px}
+.stats div{border-top:2px solid var(--line);padding-top:6px}
+.stats b{display:block;font:700 clamp(22px,3vw,30px) "Space Grotesk",sans-serif}
+.stats span{font-size:13px}
+.legend{font-size:14px;margin-top:14px;opacity:.85}
+.code{background:var(--codeBg);color:var(--ink);border-radius:10px;padding:12px 0;font-size:13.5px;line-height:1.6}
+.code div{padding:0 14px;white-space:pre}
+.code div i{display:inline-block;width:2.6em;font-style:normal;opacity:.45;user-select:none}
+.code div.on{background:#b8f5d0;color:#0a0a0a}
+.code div.on i{opacity:.8}
+
+/* lower sections */
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:clamp(20px,3vw,40px)}
+figure{margin:0}
+figure svg{width:100%;height:auto;display:block}
+figcaption{font-size:14px;color:var(--soft);margin-top:8px}
+.big{font:700 clamp(26px,3.4vw,38px) "JetBrains Mono",monospace;background:var(--mint);color:var(--mintInk);padding:14px 18px;border-radius:10px;margin:0 0 14px;overflow-x:auto}
+.cx{display:grid;gap:14px;margin-top:10px}
+.row{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:12px;align-items:center}
+.bar{height:30px;background:var(--fill);color:var(--fillInk);border-radius:6px;display:flex;align-items:center;padding:0 10px;font:600 14px "JetBrains Mono",monospace;white-space:nowrap}
+.bar.us{background:#b8f5d0;color:#0a0a0a;outline:2px solid var(--line)}
+.row small{display:block;font-size:13px;color:var(--soft)}
+.copyrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+pre.full{background:var(--codeBg);padding:16px;border-radius:10px;font-size:14px;line-height:1.55;margin:0}
+ol.refs{padding-left:1.3em;max-width:75ch}
+ol.refs li{margin-bottom:12px}
+.muted{color:var(--soft);font-size:14px}
+footer{border-top:2px solid var(--line)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="band"><div class="wrap">
+<h1>Longest palindromic substring</h1>
+<p>LeetCode #5, solved in C by <b>expanding around the center</b>: every palindrome mirrors around its middle, so try each of the 2n − 1 middles and grow outward while both ends match. O(n²) time, O(1) extra space.</p>
+<nav class="scroll" aria-label="Sections"><a href="#lab">Step through it</a><a href="#centers">Two kinds of center</a><a href="#length">Length</a><a href="#start">Start index</a><a href="#cost">Cost</a><a href="#code">Code</a><a href="#refs">References</a></nav>
+</div></header>
+
+<section id="lab" class="band"><div class="wrap lab">
+<div>
+<form id="f">
+<label for="s">String</label>
+<input id="s" value="babad" maxlength="24" autocomplete="off" spellcheck="false" aria-describedby="hint">
+<button class="pri" type="submit">Run</button>
+</form>
+<div class="presets" id="presets" aria-label="Example strings"></div>
+<div class="scroll"><div class="tape" id="tape" aria-live="off"></div></div>
+<p class="msg" id="msg" aria-live="polite"></p>
+<div class="ctl">
+<button id="prev" type="button" aria-label="Previous step">← Back</button>
+<button id="next" type="button" class="pri" aria-label="Next step">Next →</button>
+<button id="play" type="button">Play</button>
+<button id="reset" type="button">Restart</button>
+<span class="prog" id="prog"></span>
+</div>
+<div class="stats" id="stats"></div>
+<p class="legend" id="hint">Filled boxes: palindrome confirmed so far. Ringed boxes: the pair being compared. Bar underneath: best answer so far. Dashed boxes at the ends are index −1 and n, where the pointers stop. Arrow keys also step.</p>
+</div>
+<div>
+<h3>The C code, line by line</h3>
+<div class="code scroll" id="src" role="region" aria-label="C source with the current line highlighted"></div>
+</div>
+</div></section>
+
+<section id="centers" class="band"><div class="wrap">
+<h2>Each index gives two centers</h2>
+<p>An odd-length palindrome is centered on one character; an even-length one is centered on the gap between two. The loop calls <code>expand(s, n, i, i)</code> and <code>expand(s, n, i, i + 1)</code> for every <code>i</code>, which covers all 2n − 1 centers.</p>
+<div class="grid2">
+<figure>
+<svg viewBox="0 0 340 170" role="img" aria-label="Odd palindrome aba grows from the single character b at its center">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g font-family="JetBrains Mono,monospace" font-size="22" text-anchor="middle" fill="currentColor">
+<rect x="20" y="60" width="50" height="50" rx="7" fill="none" stroke="currentColor" stroke-width="2"/><text x="45" y="93">x</text>
+<rect x="80" y="60" width="50" height="50" rx="7" fill="#b8f5d0" stroke="currentColor" stroke-width="2"/><text x="105" y="93" fill="#0a0a0a">a</text>
+<rect x="140" y="60" width="50" height="50" rx="7" fill="currentColor"/><text x="165" y="93" class="inv" fill="var(--bg)">b</text>
+<rect x="200" y="60" width="50" height="50" rx="7" fill="#b8f5d0" stroke="currentColor" stroke-width="2"/><text x="225" y="93" fill="#0a0a0a">a</text>
+<rect x="260" y="60" width="50" height="50" rx="7" fill="none" stroke="currentColor" stroke-width="2"/><text x="285" y="93">y</text>
+</g>
+<g fill="none" stroke="currentColor" stroke-width="2"><path d="M150 50 Q130 22 108 50" marker-end="url(#ar)"/><path d="M180 50 Q200 22 222 50" marker-end="url(#ar)"/></g>
+<g font-family="Inter,sans-serif" font-size="13" fill="currentColor" text-anchor="middle"><text x="165" y="140">center = s[i]</text><text x="165" y="160">left = right = i</text></g>
+</svg>
+<figcaption>Odd: start with <code>left = right = i</code>. One character is always a palindrome, so the first check always passes.</figcaption>
+</figure>
+<figure>
+<svg viewBox="0 0 340 170" role="img" aria-label="Even palindrome abba grows from the gap between the two b characters">
+<defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g font-family="JetBrains Mono,monospace" font-size="22" text-anchor="middle" fill="currentColor">
+<rect x="20" y="60" width="50" height="50" rx="7" fill="#b8f5d0" stroke="currentColor" stroke-width="2"/><text x="45" y="93" fill="#0a0a0a">a</text>
+<rect x="80" y="60" width="50" height="50" rx="7" fill="currentColor"/><text x="105" y="93" fill="var(--bg)">b</text>
+<rect x="140" y="60" width="50" height="50" rx="7" fill="currentColor"/><text x="165" y="93" fill="var(--bg)">b</text>
+<rect x="200" y="60" width="50" height="50" rx="7" fill="#b8f5d0" stroke="currentColor" stroke-width="2"/><text x="225" y="93" fill="#0a0a0a">a</text>
+<rect x="260" y="60" width="50" height="50" rx="7" fill="none" stroke="currentColor" stroke-width="2"/><text x="285" y="93">c</text>
+</g>
+<line x1="135" y1="52" x2="135" y2="118" stroke="currentColor" stroke-width="2" stroke-dasharray="4 4"/>
+<g fill="none" stroke="currentColor" stroke-width="2"><path d="M125 50 Q90 18 52 50" marker-end="url(#ar2)"/><path d="M145 50 Q180 18 218 50" marker-end="url(#ar2)"/></g>
+<g font-family="Inter,sans-serif" font-size="13" fill="currentColor" text-anchor="middle"><text x="135" y="140">center = gap after s[i]</text><text x="135" y="160">left = i, right = i + 1</text></g>
+</svg>
+<figcaption>Even: start with <code>left = i</code>, <code>right = i + 1</code>. If those two differ, the result is 0 and nothing changes.</figcaption>
+</figure>
+</div>
+</div></section>
+
+<section id="length" class="band"><div class="wrap grid2">
+<div>
+<h2>The loop overshoots by one on each side</h2>
+<p>The <code>while</code> loop moves the pointers before it knows whether the next pair matches. When it stops, <code>left</code> and <code>right</code> point one place <em>outside</em> the palindrome, at the first mismatch or past the end of the string.</p>
+<p class="big">len = right − left − 1</p>
+<p>That is why <code>left</code> is a signed <code>int</code> and the length comes from <code>(int)strlen(s)</code>: <code>left</code> can stop at −1, which an unsigned <code>size_t</code> comparison would get wrong.</p>
+</div>
+<figure>
+<svg viewBox="0 0 360 180" role="img" aria-label="In babad from center 2, the loop stops with left at 0 and right at 4, so the palindrome aba has length 4 minus 0 minus 1 which is 3">
+<g font-family="JetBrains Mono,monospace" text-anchor="middle" fill="currentColor">
+<g font-size="22">
+<rect x="20" y="50" width="56" height="52" rx="7" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="5 4"/><text x="48" y="84">b</text>
+<rect x="86" y="50" width="56" height="52" rx="7" fill="currentColor"/><text x="114" y="84" fill="var(--bg)">a</text>
+<rect x="152" y="50" width="56" height="52" rx="7" fill="currentColor"/><text x="180" y="84" fill="var(--bg)">b</text>
+<rect x="218" y="50" width="56" height="52" rx="7" fill="currentColor"/><text x="246" y="84" fill="var(--bg)">a</text>
+<rect x="284" y="50" width="56" height="52" rx="7" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="5 4"/><text x="312" y="84">d</text>
+</g>
+<g font-size="13" opacity=".75"><text x="48" y="122">0</text><text x="114" y="122">1</text><text x="180" y="122">2</text><text x="246" y="122">3</text><text x="312" y="122">4</text></g>
+<g font-size="14" font-weight="600"><text x="48" y="36">left</text><text x="312" y="36">right</text></g>
+</g>
+<path d="M86 146 H274" stroke="currentColor" stroke-width="2"/><path d="M86 140v12M274 140v12" stroke="currentColor" stroke-width="2"/>
+<text x="180" y="172" font-family="Inter,sans-serif" font-size="13" text-anchor="middle" fill="currentColor">"aba": 4 − 0 − 1 = 3</text>
+</svg>
+<figcaption>Center 2 of <code>"babad"</code>: <code>'b' ≠ 'd'</code> stops the loop at left = 0, right = 4. The palindrome is s[1..3].</figcaption>
+</figure>
+</div></section>
+
+<section id="start" class="band"><div class="wrap">
+<h2>One formula finds the start for odd and even</h2>
+<p class="big">bestStart = i − (len − 1) / 2</p>
+<div class="grid2">
+<div>
+<h3>Odd: <code>"babad"</code>, i = 1, len = 3</h3>
+<p><code>i</code> is the middle character, with (3 − 1) / 2 = 1 character to its left. Start = 1 − 1 = 0, so the answer is <code>"bab"</code>.</p>
+</div>
+<div>
+<h3>Even: <code>"cbbd"</code>, i = 1, len = 2</h3>
+<p><code>i</code> is the left half of the middle pair, with no characters to its left inside the palindrome. Integer division gives (2 − 1) / 2 = 0, so start = 1 and the answer is <code>"bb"</code>.</p>
+</div>
+</div>
+<p>The update uses a strict <code>&gt;</code>, so the first longest palindrome wins. For <code>"babad"</code> that is <code>"bab"</code>; <code>"aba"</code> ties and is skipped. LeetCode accepts either.</p>
+</div></section>
+
+<section id="cost" class="band"><div class="wrap">
+<h2>Same speed as DP, without the table</h2>
+<p>Every approach in order of growth, shown as operations at the problem's limit of n = 1000 on a log scale.</p>
+<div class="cx" id="cx"></div>
+<p class="muted" style="margin-top:14px">Worst case for center expansion is a string like <code>"aaaa…"</code>, where every expansion reaches the edges. Manacher's algorithm reuses mirror information from palindromes already found to skip those repeated comparisons.</p>
+</div></section>
+
+<section id="code" class="band"><div class="wrap">
+<div class="copyrow"><h2 style="margin:0">The solution</h2><button id="copy" type="button">Copy</button></div>
+<pre class="full" id="full"></pre>
+<p class="muted" style="margin-top:10px">From <code>string/longest_palindromic_substring/longest_palindrome.c</code>. The caller frees the returned string, as LeetCode's C template expects.</p>
+</div></section>
+
+<section id="refs" class="band"><div class="wrap">
+<h2>References</h2>
+<ol class="refs">
+<li><a href="https://leetcode.com/problems/longest-palindromic-substring/">LeetCode 5: Longest Palindromic Substring</a>. The problem; its editorial compares brute force, DP and expand around center (the editorial may need Premium).</li>
+<li><a href="https://cp-algorithms.com/string/manacher.html">cp-algorithms: Manacher's algorithm</a>. Starts from the trivial center expansion used here, then makes it O(n).</li>
+<li><a href="https://en.wikipedia.org/wiki/Longest_palindromic_substring">Wikipedia: Longest palindromic substring</a>. Problem definition, Manacher's algorithm and history.</li>
+<li>Glenn Manacher, “A New Linear-Time ‘On-Line’ Algorithm for Finding the Smallest Initial Palindrome of a String”, <i>Journal of the ACM</i> 22(3), 1975.</li>
+<li>Dan Gusfield, <i>Algorithms on Strings, Trees, and Sequences</i>, Cambridge University Press, 1997. Solves it in O(n) with suffix trees.</li>
+</ol>
+<p class="muted">The same center loop also solves LeetCode 647, Palindromic Substrings: count each successful expansion instead of tracking the longest.</p>
+</div></section>
+
+<script>
+{
+const SRC=[
+[15,'// Expand from s[left..right] while it stays a palindrome; return its length.'],
+[16,'static int expand(const char* s, int n, int left, int right) {'],
+[17,'    while (left >= 0 && right < n && s[left] == s[right]) {'],
+[18,'        left--;'],
+[19,'        right++;'],
+[20,'    }'],
+[21,'    // Loop overshoots by one on each side: palindrome is s[left+1 .. right-1]'],
+[22,'    return right - left - 1;'],
+[23,'}'],
+[24,''],
+[25,"// Returns a malloc'd string; the caller frees it (LeetCode convention)."],
+[26,'char* longestPalindrome(char* s) {'],
+[27,'    int n = (int)strlen(s);'],
+[28,'    int bestStart = 0;'],
+[29,'    int bestLen = n > 0 ? 1 : 0;'],
+[30,''],
+[31,'    for (int i = 0; i < n; i++) {'],
+[32,'        int odd = expand(s, n, i, i);       // center on s[i]'],
+[33,'        int even = expand(s, n, i, i + 1);  // center between s[i] and s[i+1]'],
+[34,'        int len = odd > even ? odd : even;'],
+[35,''],
+[36,'        if (len > bestLen) {'],
+[37,'            bestLen = len;'],
+[38,'            bestStart = i - (len - 1) / 2;  // works for both odd and even'],
+[39,'        }'],
+[40,'    }'],
+[41,''],
+[42,'    char* result = malloc(bestLen + 1);'],
+[43,'    if (result == NULL) {'],
+[44,'        return NULL;'],
+[45,'    }'],
+[46,'    memcpy(result, s + bestStart, bestLen);'],
+[47,"    result[bestLen] = '\\0';"],
+[48,'    return result;'],
+[49,'}']];
+const FULL=`#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+`+SRC.map(r=>r[1]).join('\n');
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const PRESETS=['babad','cbbd','racecar','forgeeksskeegfor','abacdfgdcaba','aaaa'];
+let s='',F=[],k=0,timer=null;
+
+function build(str){
+  const n=str.length,out=[];let bs=0,bl=n?1:0;
+  out.push({st:'init',bs,bl,line:29});
+  for(let i=0;i<n;i++){
+    const len2={};
+    for(const kind of ['odd','even']){
+      let l=i,r=kind==='odd'?i:i+1;
+      for(;;){
+        const inb=l>=0&&r<n,m=inb&&str[l]===str[r];
+        out.push({st:m?'match':inb?'miss':'edge',i,kind,l,r,bs,bl,line:m?17:22});
+        if(!m)break;l--;r++;
+      }
+      len2[kind]=r-l-1;
+    }
+    const len=Math.max(len2.odd,len2.even),old=bl,up=len>bl;
+    if(up){bl=len;bs=i-Math.floor((len-1)/2);}
+    out.push({st:'decide',i,odd:len2.odd,even:len2.even,len,old,up,bs,bl,line:up?38:36});
+  }
+  out.push({st:'done',bs,bl,line:48});
+  return out;
+}
+
+const q=c=>`<code>'${esc(c)}'</code>`;
+function say(f){
+  const L=f.r-f.l-1,where=f.kind==='odd'?`center ${f.i} (odd, on s[${f.i}])`:`center ${f.i} (even, gap after s[${f.i}])`;
+  switch(f.st){
+    case 'init':return `n = ${s.length}. Every single character is a palindrome, so start with bestLen = ${f.bl}.`;
+    case 'match':return `${where}: s[${f.l}] = ${q(s[f.l])} matches s[${f.r}] = ${q(s[f.r])}, so left−− and right++.`;
+    case 'miss':return L===0?`${where}: ${q(s[f.l])} ≠ ${q(s[f.r])} straight away, so this center gives length 0.`:`${where}: ${q(s[f.l])} ≠ ${q(s[f.r])}, stop. Length = right − left − 1 = ${f.r} − ${f.l} − 1 = ${L}.`;
+    case 'edge':return `${where}: ${f.l<0?`left = ${f.l}`:`right = ${f.r}`} is outside the string, stop. Length = ${f.r} − (${f.l}) − 1 = ${L}.`;
+    case 'decide':return `i = ${f.i}: odd ${f.odd}, even ${f.even}, so len = ${f.len}. `+(f.up?`${f.len} > ${f.old}: new best, bestStart = ${f.i} − (${f.len} − 1) / 2 = ${f.bs}.`:`Not longer than the best (${f.old}), keep it.`);
+    case 'done':return f.bl?`Done: copy ${f.bl} characters from index ${f.bs}. The answer is <code>"${esc(s.substr(f.bs,f.bl))}"</code>.`:'Empty string: the answer is "".';
+  }
+}
+
+function render(){
+  const f=F[k],n=s.length,chk=f.st==='match'||f.st==='miss'||f.st==='edge';
+  let lo=-1,hi=-2;
+  if(chk){lo=f.l+1;hi=f.r-1;}
+  else if(f.st==='decide'&&f.len>0){lo=f.i-Math.floor((f.len-1)/2);hi=lo+f.len-1;}
+  else if(f.st==='done'){lo=f.bs;hi=f.bs+f.bl-1;}
+  let h='';
+  for(let x=-1;x<=n;x++){
+    const ghost=x<0||x>=n,cls=['cell'];
+    if(ghost)cls.push('ghost');
+    if(x>=lo&&x<=hi&&!ghost)cls.push('pal');
+    if(chk&&(x===f.l||x===f.r)&&!ghost&&f.st!=='edge')cls.push('cmp');
+    if(f.st==='miss'&&(x===f.l||x===f.r))cls.push('miss');
+    if(x>=f.bs&&x<f.bs+f.bl)cls.push('isbest');
+    let p='';
+    if(chk){p=x===f.l&&x===f.r?'L R':x===f.l?'L':x===f.r?'R':'';}
+    else if(f.st==='decide'&&x===f.i)p='i';
+    h+=`<div class="${cls.join(' ')}">${p?`<div class="ptr">${p}</div>`:''}<div class="ch">${ghost?(x<0?'−1':'n'):esc(s[x])}</div><div class="idx">${ghost?'':x}</div><div class="best"></div></div>`;
+  }
+  $('tape').innerHTML=h;
+  $('msg').innerHTML=say(f);
+  const st=[['i',f.i??'–'],['left',chk?f.l:'–'],['right',chk?f.r:'–'],['bestStart',f.bs],['bestLen',f.bl]];
+  $('stats').innerHTML=st.map(([a,b])=>`<div><b>${b}</b><span class="mono">${a}</span></div>`).join('');
+  for(const d of $('src').children)d.classList.toggle('on',+d.dataset.n===f.line);
+  $('prog').textContent=`step ${k+1} / ${F.length}`;
+  $('prev').disabled=k===0;$('next').disabled=k===F.length-1;
+  if(k===F.length-1)stop();
+}
+
+function load(str){
+  stop();s=str;F=build(s);k=0;render();
+}
+function stop(){if(timer){clearInterval(timer);timer=null;$('play').textContent='Play';}}
+function go(d){k=Math.max(0,Math.min(F.length-1,k+d));render();}
+
+$('src').innerHTML=SRC.map(([n,t])=>`<div data-n="${n}"><i>${n}</i>${esc(t)}</div>`).join('');
+$('full').textContent=FULL;
+$('presets').innerHTML=PRESETS.map(p=>`<button type="button" data-p="${p}">${p}</button>`).join('');
+
+const CX=[
+  ['Brute force','O(n³) time, O(1) space',9,''],
+  ['Dynamic programming','O(n²) time, O(n²) space',6,''],
+  ['Expand around center','O(n²) time, O(1) space',6,'us'],
+  ["Manacher's algorithm",'O(n) time, O(n) space',3,'']];
+$('cx').innerHTML=CX.map(([a,b,e,c])=>`<div class="row"><div><b>${a}</b><small>${b}</small></div><div class="bar ${c}" style="width:${e/9*100}%">≈ 10<sup>${e}</sup></div></div>`).join('');
+
+$('f').addEventListener('submit',e=>{e.preventDefault();const v=$('s').value.replace(/[^A-Za-z0-9]/g,'').slice(0,24);$('s').value=v;load(v);});
+$('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('s').value=b.dataset.p;load(b.dataset.p);});
+$('prev').addEventListener('click',()=>{stop();go(-1);});
+$('next').addEventListener('click',()=>{stop();go(1);});
+$('reset').addEventListener('click',()=>load(s));
+$('play').addEventListener('click',()=>{
+  if(timer){stop();return;}
+  if(k===F.length-1)k=0;
+  $('play').textContent='Pause';
+  timer=setInterval(()=>go(1),900);
+});
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  if(e.key==='ArrowRight'){stop();go(1);}
+  if(e.key==='ArrowLeft'){stop();go(-1);}
+});
+$('copy').addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText(FULL);$('copy').textContent='Copied';}
+  catch{$('copy').textContent='Copy failed, select the text';}
+  setTimeout(()=>{$('copy').textContent='Copy';},1800);
+});
+
+load('babad');
+}
+</script>
+</body>
+</html>
