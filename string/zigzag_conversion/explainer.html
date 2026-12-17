@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zigzag conversion</title>
+<meta name="claude:search" content="An interactive explainer of the zigzag conversion problem (LeetCode 6), solved in C by reading the zigzag row by row with index arithmetic, without building the grid. Type a string and a row count, then step through each character as it moves from the input into the zigzag grid and the output, while the matching line of C code lights up. Black and white with a mint field, plus diagrams of the repeating cycle, the two index formulas, a memory comparison and references.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#0a0a0a,#eafff1);--mint:light-dark(#b8f5d0,#0f2a1c);--mintInk:light-dark(#0a0a0a,#b8f5d0);--soft:light-dark(#5a5a5a,#9fbfaa);--line:light-dark(#0a0a0a,#b8f5d0);--fill:light-dark(#0a0a0a,#b8f5d0);--fillInk:light-dark(#fff,#000);--codeBg:light-dark(#f4f4f4,#0b0b0b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,52px)}
+h2{font-size:clamp(24px,3.2vw,34px);margin-top:0}
+h3{font-size:19px;line-height:1.25}
+p{margin:0 0 1em;max-width:68ch}
+code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+code{overflow-wrap:anywhere;font-size:.92em}
+pre,.scroll{overflow-x:auto}
+a{color:inherit;text-underline-offset:3px}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{padding-bottom:20px}
+header p{color:var(--soft);font-size:17px}
+nav.scroll{display:flex;gap:18px;white-space:nowrap;padding:10px 0 0;font-size:15px}
+nav.scroll a{flex:none}
+
+#lab{background:var(--mint);color:var(--mintInk)}
+.lab{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:900px){.lab{grid-template-columns:minmax(0,1fr)}}
+form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:18px}
+label{font-weight:600}
+input{font:16px "JetBrains Mono",monospace;padding:10px 12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;width:min(100%,260px);min-height:44px}
+input[type=number]{width:5.5em}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.pri{background:var(--fill);color:var(--fillInk)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--line);outline-offset:3px}
+button:disabled{opacity:.4;cursor:default}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:-8px 0 18px}
+.presets button{min-height:36px;font:14px "JetBrains Mono",monospace;padding:0 10px;border-width:1px}
+
+.grid{display:grid;gap:5px;padding:6px 4px 10px;width:max-content}
+.rl{font:600 13px "JetBrains Mono",monospace;align-self:center;padding-right:6px;opacity:.7;white-space:nowrap}
+.rl.cur{opacity:1;text-decoration:underline;text-underline-offset:4px}
+.g{width:40px;height:44px;border-radius:7px;display:grid;place-items:center;position:relative;font:600 19px "JetBrains Mono",monospace}
+.g.c{border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.g.c small{position:absolute;bottom:1px;right:4px;font-size:10px;font-weight:400;opacity:.6}
+.g.done{background:var(--fill);color:var(--fillInk)}
+.g.now{outline:4px solid var(--line);outline-offset:3px}
+.g.e{border:1px dotted color-mix(in srgb,var(--line) 35%,transparent)}
+.tl{font:600 14px Inter,sans-serif;margin:14px 0 2px}
+.tape{display:flex;gap:4px;padding:4px 4px 8px}
+.t{flex:0 0 30px;text-align:center}
+.t b{display:grid;place-items:center;height:36px;border:2px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:600 16px "JetBrains Mono",monospace}
+.t.done b{background:var(--fill);color:var(--fillInk)}
+.t.now b{outline:3px solid var(--line);outline-offset:2px}
+.t.empty b{border-style:dashed;opacity:.4}
+.t span{display:block;font:11px "JetBrains Mono",monospace;opacity:.7;margin-top:3px}
+.msg{font-size:18px;line-height:1.45;min-height:3.2em;margin:14px 0 16px;max-width:none}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.prog{font:14px "JetBrains Mono",monospace;margin-left:auto}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:22px}
+.stats div{border-top:2px solid var(--line);padding-top:6px}
+.stats b{display:block;font:700 clamp(22px,3vw,30px) "Space Grotesk",sans-serif}
+.stats span{font-size:13px}
+.legend{font-size:14px;margin-top:14px;opacity:.85}
+.code{background:var(--codeBg);color:var(--ink);border-radius:10px;padding:12px 0;font-size:13.5px;line-height:1.6}
+.code div{padding:0 14px;white-space:pre}
+.code div i{display:inline-block;width:2.6em;font-style:normal;opacity:.45;user-select:none}
+.code div.on{background:#b8f5d0;color:#0a0a0a}
+.code div.on i{opacity:.8}
+
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:clamp(20px,3vw,40px)}
+figure{margin:0}
+figure svg{width:100%;height:auto;display:block}
+figcaption{font-size:14px;color:var(--soft);margin-top:8px}
+.big{font:700 clamp(22px,3vw,34px) "JetBrains Mono",monospace;background:var(--mint);color:var(--mintInk);padding:14px 18px;border-radius:10px;margin:0 0 14px;overflow-x:auto}
+.cx{display:grid;gap:14px;margin-top:10px}
+.row{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr);gap:12px;align-items:center}
+.bar{height:30px;background:var(--fill);color:var(--fillInk);border-radius:6px;display:flex;align-items:center;padding:0 10px;font:600 14px "JetBrains Mono",monospace;white-space:nowrap;min-width:max-content}
+.bar.us{background:#b8f5d0;color:#0a0a0a;outline:2px solid var(--line)}
+.row small{display:block;font-size:13px;color:var(--soft)}
+.copyrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+pre.full{background:var(--codeBg);padding:16px;border-radius:10px;font-size:14px;line-height:1.55;margin:0}
+ol.refs{padding-left:1.3em;max-width:75ch}
+ol.refs li{margin-bottom:12px}
+.muted{color:var(--soft);font-size:14px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="band"><div class="wrap">
+<h1>Zigzag conversion</h1>
+<p>LeetCode #6, solved in C <b>without building the grid</b>. The zigzag repeats every 2·(numRows − 1) characters, so each row's characters sit at fixed offsets inside every cycle. Read them row by row straight from <code>s</code>. O(n) time, O(1) extra space.</p>
+<nav class="scroll" aria-label="Sections"><a href="#lab">Step through it</a><a href="#cycle">The cycle</a><a href="#formulas">Two formulas</a><a href="#edge">Edge cases</a><a href="#cost">Memory</a><a href="#code">Code</a><a href="#refs">References</a></nav>
+</div></header>
+
+<section id="lab" class="band"><div class="wrap lab">
+<div>
+<form id="f">
+<label for="s">String</label>
+<input id="s" value="PAYPALISHIRING" maxlength="30" autocomplete="off" spellcheck="false" aria-describedby="hint">
+<label for="r">Rows</label>
+<input id="r" type="number" min="1" max="8" value="4">
+<button class="pri" type="submit">Run</button>
+</form>
+<div class="presets" id="presets" aria-label="Examples"></div>
+<div class="scroll"><div class="grid" id="grid" aria-label="Zigzag grid"></div></div>
+<p class="tl">Input <code>s</code></p>
+<div class="scroll"><div class="tape" id="tin"></div></div>
+<p class="tl">Output <code>result</code></p>
+<div class="scroll"><div class="tape" id="tout"></div></div>
+<p class="msg" id="msg" aria-live="polite"></p>
+<div class="ctl">
+<button id="prev" type="button" aria-label="Previous step">← Back</button>
+<button id="next" type="button" class="pri" aria-label="Next step">Next →</button>
+<button id="play" type="button">Play</button>
+<button id="reset" type="button">Restart</button>
+<span class="prog" id="prog"></span>
+</div>
+<div class="stats" id="stats"></div>
+<p class="legend" id="hint">The grid only shows where each character would sit; the C code never builds it. Filled: already copied to the output. Ringed: the character being copied now. Small numbers are indexes in <code>s</code>. Arrow keys also step.</p>
+</div>
+<div>
+<h3>The C code, line by line</h3>
+<div class="code scroll" id="src" role="region" aria-label="C source with the current line highlighted"></div>
+</div>
+</div></section>
+
+<section id="cycle" class="band"><div class="wrap grid2">
+<div>
+<h2>The pattern repeats every cycle</h2>
+<p>Writing the string goes straight down <code>numRows</code> rows, then diagonally back up through the <code>numRows − 2</code> middle rows, and starts again at row 0. One full down-and-up trip uses</p>
+<p class="big">cycle = 2 · (numRows − 1)</p>
+<p>characters. With 4 rows that is 6: indexes 0–5 make the first trip, 6–11 the second, and so on. Every cycle has the same shape, so the row of any index depends only on <code>i % cycle</code>.</p>
+</div>
+<figure>
+<svg viewBox="0 0 360 230" role="img" aria-label="With four rows, indexes 0 to 3 go down a column and 4 and 5 go back up the diagonal; the next cycle starts at 6 in row 0">
+<g font-family="JetBrains Mono,monospace" text-anchor="middle">
+<g id="cyc"></g>
+</g>
+<g font-family="Inter,sans-serif" font-size="13" fill="currentColor">
+<text x="10" y="36">row 0</text><text x="10" y="82">row 1</text><text x="10" y="128">row 2</text><text x="10" y="174">row 3</text>
+</g>
+<path d="M66 204 H218" stroke="currentColor" stroke-width="2"/><path d="M66 198v12M218 198v12" stroke="currentColor" stroke-width="2"/>
+<text x="142" y="224" font-family="Inter,sans-serif" font-size="13" text-anchor="middle" fill="currentColor">one cycle: 6 characters</text>
+</svg>
+<figcaption>numRows = 4. Indexes 0–3 go down; 4 and 5 go back up the diagonal. Index 6 starts the next cycle in row 0.</figcaption>
+</figure>
+</div></section>
+
+<section id="formulas" class="band"><div class="wrap">
+<h2>Each row needs at most two indexes per cycle</h2>
+<p>Let <code>j</code> be the first index of a cycle (0, cycle, 2·cycle, …). Within that cycle:</p>
+<div class="grid2">
+<div>
+<p class="big">s[j + row]</p>
+<h3>The vertical column, for every row</h3>
+<p>Going down, row <code>row</code> is reached <code>row</code> steps after the cycle starts. With 4 rows and j = 6: row 2 gets <code>s[8]</code>.</p>
+</div>
+<div>
+<p class="big">s[j + cycle − row]</p>
+<h3>The diagonal, for middle rows only</h3>
+<p>Coming back up, row <code>row</code> is reached <code>row</code> steps <em>before</em> the next cycle starts at <code>j + cycle</code>. With 4 rows and j = 0: row 1 gets <code>s[5]</code>, row 2 gets <code>s[4]</code>.</p>
+</div>
+</div>
+<p>Rows 0 and <code>numRows − 1</code> skip the second formula: there <code>j + cycle − row</code> would be <code>j + cycle</code> (the next cycle's row 0) or <code>j + row</code> again (the same character). Both formulas need a bounds check, because the last cycle is usually cut short. The outer loop checks <code>j + row &lt; n</code> and the <code>if</code> checks <code>diag &lt; n</code>.</p>
+</div></section>
+
+<section id="edge" class="band"><div class="wrap grid2">
+<div>
+<h2>One row would loop forever</h2>
+<p>With <code>numRows == 1</code>, <code>cycle</code> is 0, so <code>j += cycle</code> never moves and the inner loop never ends. The zigzag of one row is just the string itself, so the function returns a copy first.</p>
+</div>
+<div>
+<h2>More rows than characters</h2>
+<p>When <code>numRows &gt;= n</code>, the string never reaches the diagonal: each character sits alone in its own row, and reading row by row gives back <code>s</code> unchanged. The same early return handles it. Try <code>"AB"</code> with 4 rows above.</p>
+</div>
+</div></section>
+
+<section id="cost" class="band"><div class="wrap">
+<h2>Same O(n) time, no extra buffer</h2>
+<p>Three common approaches, by the extra memory each needs beyond the result, for n = 1000 and numRows = 500. The bars use a log scale.</p>
+<div class="cx" id="cx"></div>
+<p class="muted" style="margin-top:14px">All three copy each character once, but filling and scanning the grid also visits every empty cell, which costs O(n · numRows) time. Row buckets walk the string once, flipping direction at the top and bottom row, then join the rows.</p>
+</div></section>
+
+<section id="code" class="band"><div class="wrap">
+<div class="copyrow"><h2 style="margin:0">The solution</h2><button id="copy" type="button">Copy</button></div>
+<pre class="full" id="full"></pre>
+<p class="muted" style="margin-top:10px">From <code>string/zigzag_conversion/zigzag.c</code>. The caller frees the returned string, as LeetCode's C template expects.</p>
+</div></section>
+
+<section id="refs" class="band"><div class="wrap">
+<h2>References</h2>
+<ol class="refs">
+<li><a href="https://leetcode.com/problems/zigzag-conversion/">LeetCode 6: Zigzag Conversion</a>. The problem; its editorial covers both the row-bucket simulation and the index-arithmetic approach used here (the editorial may need Premium).</li>
+<li><a href="https://en.wikipedia.org/wiki/Rail_fence_cipher">Wikipedia: Rail fence cipher</a>. A classical cipher that writes the message in exactly this zigzag and reads it row by row; zigzag conversion is its encryption step.</li>
+</ol>
+<p class="muted">To undo it (decrypt a rail fence cipher), use the same formulas in reverse: walk the encoded string in order and write each character to <code>s[j + row]</code> or <code>s[j + cycle − row]</code>.</p>
+</div></section>
+
+<script>
+{
+const SRC=[
+[18,"// Returns a malloc'd string; the caller frees it (LeetCode convention)."],
+[19,'char* convert(char* s, int numRows) {'],
+[20,'    int n = (int)strlen(s);'],
+[21,'    char* result = malloc(n + 1);'],
+[22,'    if (result == NULL) {'],
+[23,'        return NULL;'],
+[24,'    }'],
+[25,''],
+[26,'    // One row (or more rows than characters) leaves the string unchanged.'],
+[27,'    if (numRows == 1 || numRows >= n) {'],
+[28,'        memcpy(result, s, n + 1);'],
+[29,'        return result;'],
+[30,'    }'],
+[31,''],
+[32,'    int cycle = 2 * (numRows - 1);'],
+[33,'    int k = 0;'],
+[34,''],
+[35,'    for (int row = 0; row < numRows; row++) {'],
+[36,'        for (int j = 0; j + row < n; j += cycle) {'],
+[37,'            result[k++] = s[j + row];  // vertical column'],
+[38,''],
+[39,'            // Middle rows also get one character from the diagonal.'],
+[40,'            int diag = j + cycle - row;'],
+[41,'            if (row != 0 && row != numRows - 1 && diag < n) {'],
+[42,'                result[k++] = s[diag];'],
+[43,'            }'],
+[44,'        }'],
+[45,'    }'],
+[46,''],
+[47,"    result[k] = '\\0';"],
+[48,'    return result;'],
+[49,'}']];
+const FULL=`#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+`+SRC.map(r=>r[1]).join('\n');
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const PRESETS=[['PAYPALISHIRING',3],['PAYPALISHIRING',4],['ABCDEFGHIJKLMN',5],['ABCDE',2],['AB',4],['HELLO',1]];
+let s='',R=1,F=[],k=0,timer=null,pos=[],cols=0;
+
+// Where index i sits in the drawn zigzag (row, column).
+function place(str,rows){
+  const n=str.length;pos=[];
+  if(rows===1){for(let i=0;i<n;i++)pos.push([0,i]);cols=n;return;}
+  const cyc=2*(rows-1);cols=0;
+  for(let i=0;i<n;i++){
+    const p=i%cyc,c=Math.floor(i/cyc)*(rows-1)+(p<rows?0:p-(rows-1));
+    pos.push([p<rows?p:cyc-p,c]);cols=Math.max(cols,c+1);
+  }
+}
+
+function build(str,rows){
+  const n=str.length,out=[];
+  out.push({st:'init',line:20,k:0});
+  if(rows===1||rows>=n){out.push({st:'copy',line:28,k:n});out.push({st:'done',line:29,k:n});return out;}
+  const cyc=2*(rows-1);let k=0;
+  out.push({st:'cycle',line:32,cyc,k});
+  for(let row=0;row<rows;row++){
+    for(let j=0;j+row<n;j+=cyc){
+      out.push({st:'down',line:37,row,j,idx:j+row,cyc,k:++k});
+      const d=j+cyc-row,mid=row!==0&&row!==rows-1;
+      if(mid&&d<n)out.push({st:'diag',line:42,row,j,idx:d,cyc,k:++k});
+      else if(mid)out.push({st:'nodiag',line:41,row,j,idx:-1,d,cyc,k});
+    }
+  }
+  out.push({st:'done',line:47,cyc,k});
+  return out;
+}
+
+// Output order: the input index copied at each output position.
+let order=[];
+function say(f){
+  const ch=i=>`<code>'${esc(s[i])}'</code>`;
+  switch(f.st){
+    case 'init':return `n = ${s.length}, numRows = ${R}.`;
+    case 'copy':return R===1?'numRows is 1, so the zigzag is the string itself: copy it whole.':`numRows (${R}) ≥ n (${s.length}): every character gets its own row, so the answer is the string itself.`;
+    case 'cycle':return `cycle = 2 · (${R} − 1) = ${f.cyc}. Each down-and-up trip uses ${f.cyc} characters.`;
+    case 'down':return `Row ${f.row}, cycle starting at j = ${f.j}: column character s[j + row] = s[${f.j} + ${f.row}] = s[${f.idx}] = ${ch(f.idx)} → result[${f.k-1}].`;
+    case 'diag':return `Row ${f.row} is a middle row, so it also gets the diagonal: s[j + cycle − row] = s[${f.j} + ${f.cyc} − ${f.row}] = s[${f.idx}] = ${ch(f.idx)} → result[${f.k-1}].`;
+    case 'nodiag':return `Diagonal index ${f.j} + ${f.cyc} − ${f.row} = ${f.d} is past the end (n = ${s.length}), so nothing is copied.`;
+    case 'done':return `Done: terminate with '\\0'. The answer is <code>"${esc(order.map(i=>s[i]).join(''))}"</code>.`;
+  }
+}
+
+function render(){
+  const f=F[k],n=s.length,copied=new Set(order.slice(0,f.k)),now=(f.st==='down'||f.st==='diag')?f.idx:-1;
+  const g=Array.from({length:R},()=>Array(cols).fill(-1));
+  pos.forEach(([r,c],i)=>{g[r][c]=i;});
+  const curRow=f.row??-1;
+  $('grid').style.gridTemplateColumns=`auto repeat(${cols},40px)`;
+  $('grid').innerHTML=g.map((line,r)=>`<div class="rl${r===curRow?' cur':''}">row ${r}</div>`+line.map(i=>i<0?'<div class="g e"></div>':`<div class="g c${copied.has(i)?' done':''}${i===now?' now':''}">${esc(s[i])}<small>${i}</small></div>`).join('')).join('');
+  $('tin').innerHTML=[...s].map((c,i)=>`<div class="t${copied.has(i)?' done':''}${i===now?' now':''}"><b>${esc(c)}</b><span>${i}</span></div>`).join('');
+  $('tout').innerHTML=order.map((i,p)=>`<div class="t${p<f.k?' done':' empty'}${p===f.k-1&&now>=0?' now':''}"><b>${p<f.k?esc(s[i]):''}</b><span>${p}</span></div>`).join('');
+  $('msg').innerHTML=say(f);
+  const st=[['row',f.row??'–'],['j',f.j??'–'],['cycle',f.cyc??'–'],['s index',now>=0?now:'–'],['k',f.k]];
+  $('stats').innerHTML=st.map(([a,b])=>`<div><b>${b}</b><span class="mono">${a}</span></div>`).join('');
+  for(const d of $('src').children)d.classList.toggle('on',+d.dataset.n===f.line);
+  $('prog').textContent=`step ${k+1} / ${F.length}`;
+  $('prev').disabled=k===0;$('next').disabled=k===F.length-1;
+  if(k===F.length-1)stop();
+}
+
+function load(str,rows){
+  stop();s=str;R=rows;place(s,R);F=build(s,R);
+  order=R===1||R>=s.length?[...s].map((_,i)=>i):F.filter(f=>f.st==='down'||f.st==='diag').map(f=>f.idx);
+  k=0;render();
+}
+function stop(){if(timer){clearInterval(timer);timer=null;$('play').textContent='Play';}}
+function go(d){k=Math.max(0,Math.min(F.length-1,k+d));render();}
+
+$('src').innerHTML=SRC.map(([n,t])=>`<div data-n="${n}"><i>${n}</i>${esc(t)}</div>`).join('');
+$('full').textContent=FULL;
+$('presets').innerHTML=PRESETS.map(([p,r])=>`<button type="button" data-p="${p}" data-r="${r}">${p}, ${r}</button>`).join('');
+
+// Cycle diagram: 4 rows, indexes 0..9
+{
+  const cells=[[0,0,0],[1,1,0],[2,2,0],[3,3,0],[4,2,1],[5,1,2],[6,0,3],[7,1,3],[8,2,3],[9,3,3]];
+  $('cyc').innerHTML=cells.map(([i,r,c])=>{
+    const x=70+c*52,y=14+r*46,first=i<6;
+    return `<rect x="${x}" y="${y}" width="40" height="36" rx="6" fill="${first?'currentColor':'none'}" stroke="currentColor" stroke-width="2"/><text x="${x+20}" y="${y+24}" font-size="17" fill="${first?'var(--bg)':'currentColor'}">${i}</text>`;
+  }).join('');
+}
+
+const CX=[
+  ['Fill a 2D grid','numRows × columns cells',Math.log10(500*998),'≈ 499,000 chars',''],
+  ['Row buckets','one string per row',3,'1,000 chars',''],
+  ['Index arithmetic','this solution',0.6,'4 ints','us']];
+const mx=CX[0][2];
+$('cx').innerHTML=CX.map(([a,b,e,t,c])=>`<div class="row"><div><b>${a}</b><small>${b}</small></div><div class="bar ${c}" style="width:${e/mx*100}%">${t}</div></div>`).join('');
+
+$('f').addEventListener('submit',e=>{
+  e.preventDefault();
+  const v=$('s').value.replace(/[^A-Za-z.,]/g,'').slice(0,30)||'A';
+  const r=Math.max(1,Math.min(8,parseInt($('r').value,10)||1));
+  $('s').value=v;$('r').value=r;load(v,r);
+});
+$('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('s').value=b.dataset.p;$('r').value=b.dataset.r;load(b.dataset.p,+b.dataset.r);});
+$('prev').addEventListener('click',()=>{stop();go(-1);});
+$('next').addEventListener('click',()=>{stop();go(1);});
+$('reset').addEventListener('click',()=>load(s,R));
+$('play').addEventListener('click',()=>{
+  if(timer){stop();return;}
+  if(k===F.length-1)k=0;
+  $('play').textContent='Pause';
+  timer=setInterval(()=>go(1),800);
+});
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  if(e.key==='ArrowRight'){stop();go(1);}
+  if(e.key==='ArrowLeft'){stop();go(-1);}
+});
+$('copy').addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText(FULL);$('copy').textContent='Copied';}
+  catch{$('copy').textContent='Copy failed, select the text';}
+  setTimeout(()=>{$('copy').textContent='Copy';},1800);
+});
+
+load('PAYPALISHIRING',4);
+k=6;render();
+}
+</script>
+</body>
+</html>
