@@ -225,3 +225,164 @@ until it becomes a habit.
 | Daily (10 min) | Spaced-repetition reviews that are due |
 | Saturday | Re-solve 3 old problems from scratch, timed |
 | Sunday | Update that pattern's cheat sheet; choose next week's pattern |
+
+---
+
+## Queries
+
+### Q1. Why consider a "degenerate parameter" as an edge case?
+
+A **degenerate parameter** is a value of a problem's *parameter* (not the input
+data) where the general solution stops working, usually because the pattern it
+relies on collapses into something trivial. It's a different kind of edge case
+from "the input is empty", so it gets its own row in the Step 3 checklist.
+
+**Zigzag with `numRows == 1`.** The solution relies on:
+
+```c
+cycle = 2 * (numRows - 1);
+for (j = 0; j + row < n; j += cycle)
+```
+
+With `numRows = 1`, `cycle = 0`, so `j += 0` never moves forward and the loop
+**never ends**. The input string can be perfectly normal (`"PAYPALISHIRING"`)
+and the code still hangs, purely because of the parameter value. One row means
+there is no zigzag at all: the down-then-up shape the formula describes doesn't
+exist. The fix is the early return: `if (numRows == 1) return copy of s`.
+
+**`numRows >= n` is the milder version.** It doesn't break the formula: each
+character lands on its own row, the extra rows stay empty, and the loop gives
+the right answer. The early return there is a **shortcut**, not a bug fix.
+
+**Why check for this on every problem.** Most algorithms use a parameter in
+arithmetic, such as dividing by it, stepping by it or using it as a size.
+These values commonly break that arithmetic:
+
+| Problem | Degenerate value | What goes wrong |
+|---|---|---|
+| Zigzag | `numRows = 1` | step of 0, infinite loop |
+| Rotate array by `k` | `k = 0`, `k >= n` | needs `k %= n`; `n = 0` divides by zero |
+| Sliding window of size `k` | `k = 0` or `k > n` | empty window, or reading past the end |
+| Split into `k` groups | `k = 1` or `k = n` | trivial answer; formulas may divide by `k - 1` |
+| Matrix spiral | 1 row or 1 column | the "come back along the other side" step double-counts |
+
+**Rule of thumb:** for every parameter, try **0, 1, and ≥ n** in your head and
+ask whether any division or step size becomes 0, or whether an index goes past
+`n`. That takes about 30 seconds and catches bugs that normal test inputs miss.
+
+### Q2. How do I calculate time and space complexity, and check if it fits?
+
+The "Max size" check in Step 3 has two parts: work out the **complexity** of
+your algorithm, then plug in the **maximum `n`** from the constraints and
+compare the result with what a computer can do in about 1 second.
+
+#### Part 1: The budget, about 10⁸ operations per second
+
+A rough rule: a typical judge or CPU runs about **10⁸ simple operations per
+second** in C (comparisons, additions, array reads). Put the largest `n` into
+your complexity and compare:
+
+| Result | Verdict |
+|---|---|
+| ≤ 10⁷ | easily fits |
+| about 10⁸ | borderline, depends on constants |
+| ≥ 10⁹ | too slow, needs a better algorithm |
+
+**Zigzag** has `n ≤ 1000`:
+- O(n²) gives 1000² = **10⁶** operations, about 100× under budget, so it passes.
+- Even O(n² log n) gives about 10⁷, which also passes.
+- If `n` were 10⁵, then O(n²) gives 10¹⁰, which is too slow, and you would need
+  O(n log n) or O(n).
+
+The "n up to → target" table in Step 4 is this same calculation done in
+reverse.
+
+#### Part 2: Working out time complexity
+
+Count **how many times the innermost line runs**, as a function of `n`. Then
+keep only the fastest-growing term and drop constants.
+
+| Code shape | Cost | Why |
+|---|---|---|
+| Single statement | O(1) | constant work |
+| `for (i = 0; i < n; i++)` | O(n) | body runs n times |
+| Two loops **one after another** | O(n) + O(n) = **O(n)** | sequential costs **add** |
+| Loop **inside** a loop | O(n) × O(n) = **O(n²)** | nested costs **multiply** |
+| `i *= 2` or `n /= 2` each step | **O(log n)** | halving reaches 1 after log₂n steps |
+| Sort | O(n log n) | `qsort`, merge sort |
+| Recursion | (number of calls) × (work per call) | draw the call tree |
+
+Drop constants and smaller terms: `3n² + 5n + 7` becomes **O(n²)**, because at
+n = 1000 the `n²` term is 99.8% of the total.
+
+**Watch out for loops that hide work:**
+
+```c
+for (i = 0; i < strlen(s); i++)   // strlen is O(n) and runs every iteration, so O(n²)!
+```
+
+Calculate it once before the loop: `int n = strlen(s);`. Library calls like
+`strlen`, `strcat`, `memmove` and `strstr` are loops themselves.
+
+**Worked example, Zigzag:**
+
+```c
+for (row = 0; row < numRows; row++)          // outer: numRows times
+    for (j = 0; j + row < n; j += cycle)     // inner: about n / cycle times
+        out[k++] = s[j + row];               // ...plus maybe one more char
+```
+
+Multiplying naively gives `numRows × n/cycle`. Since `cycle ≈ 2·numRows`, that's
+about `n / 2` iterations, each copying 1–2 characters. A better way to see it:
+**every character is copied exactly once**, so it's **O(n)**.
+
+**Lesson:** when nested loops make you think "O(n²)?", ask how many times each
+element is actually touched in total. This also applies to sliding windows: two
+nested loops, but `left` and `right` each move at most `n` times, so the total
+is O(n).
+
+**Recursion example:**
+
+```c
+int fib(int n) { return n < 2 ? n : fib(n-1) + fib(n-2); }
+```
+
+Each call makes 2 calls and the depth is n, so the call tree has about 2ⁿ nodes:
+**O(2ⁿ)**. At n = 50 that's about 10¹⁵, far too slow. With memoization each
+`fib(i)` is computed once: **O(n)**.
+
+#### Part 3: Working out space complexity
+
+Count the **extra memory** your algorithm uses as `n` grows. Input size isn't
+counted. The output is usually not counted either, but say which convention
+you're using.
+
+| What you allocate | Space |
+|---|---|
+| A few `int` variables | O(1) |
+| `malloc(n)`, `int arr[n]` | O(n) |
+| `int grid[rows][n]` | O(rows × n) |
+| `int seen[256]` (fixed alphabet) | **O(1)**, because it's constant whatever `n` is |
+| Recursion depth `d` | **O(d)** stack, the hidden cost! |
+
+**Zigzag:**
+- Brute-force grid: `numRows × n` chars gives **O(numRows · n)**. At
+  1000 × 1000 that's 1 MB, which fits, but it's wasteful.
+- The cycle-formula solution: only `row`, `j`, `k` and `cycle` gives **O(1)**
+  extra, plus the O(n) output buffer.
+
+**Memory budget:** judges usually allow about 256 MB. An `int` is 4 bytes, so
+roughly 6 × 10⁷ ints fit. A 10⁵ × 10⁵ int grid is 40 GB, which is too large.
+
+#### Part 4: The routine to follow every time
+
+1. **Read the constraints:** find the max `n` (and other sizes such as
+   `numRows` or `k`).
+2. **Pick the target:** look up `n` in the Step 4 table to see what complexity
+   you need.
+3. **Count your algorithm:** use the loop rules, and count total element
+   visits, not just loop nesting.
+4. **Plug in the numbers:** keep the result ≤ 10⁸ operations and ≤ about
+   256 MB.
+5. **Write it in the README:** `Time: O(n), since each character is copied
+   once`. The "because" part is what builds the skill.
