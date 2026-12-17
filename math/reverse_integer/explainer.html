@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reverse integer</title>
+<meta name="claude:search" content="An interactive explainer of the reverse integer problem (LeetCode 7), solved in C by popping digits with % and / and pushing them onto the result, checking for 32-bit overflow before it happens and without any 64-bit type. Type a number, then step through each digit as it moves from x to rev while the matching line of C code lights up and a meter shows rev against the INT_MAX / 10 limit. Black and white with a mint field, plus a worked table, notes on negative numbers and C truncation, the overflow check, approaches compared and references.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#0a0a0a,#eafff1);--mint:light-dark(#b8f5d0,#0f2a1c);--mintInk:light-dark(#0a0a0a,#b8f5d0);--soft:light-dark(#5a5a5a,#9fbfaa);--line:light-dark(#0a0a0a,#b8f5d0);--fill:light-dark(#0a0a0a,#b8f5d0);--fillInk:light-dark(#fff,#000);--codeBg:light-dark(#f4f4f4,#0b0b0b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,52px)}
+h2{font-size:clamp(24px,3.2vw,34px);margin-top:0}
+h3{font-size:19px;line-height:1.25}
+p{margin:0 0 1em;max-width:68ch}
+code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+code{overflow-wrap:anywhere;font-size:.92em}
+pre,.scroll{overflow-x:auto}
+a{color:inherit;text-underline-offset:3px}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{padding-bottom:20px}
+header p{color:var(--soft);font-size:17px}
+nav.scroll{display:flex;gap:18px;white-space:nowrap;padding:10px 0 0;font-size:15px}
+nav.scroll a{flex:none}
+
+#lab{background:var(--mint);color:var(--mintInk)}
+.lab{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:900px){.lab{grid-template-columns:minmax(0,1fr)}}
+form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:18px}
+label{font-weight:600}
+input{font:16px "JetBrains Mono",monospace;padding:10px 12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;width:min(100%,240px);min-height:44px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.pri{background:var(--fill);color:var(--fillInk)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--line);outline-offset:3px}
+button:disabled{opacity:.4;cursor:default}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:-8px 0 18px}
+.presets button{min-height:36px;font:14px "JetBrains Mono",monospace;padding:0 10px;border-width:1px}
+.err{font-size:14px;font-weight:600;margin:-8px 0 14px;min-height:0}
+
+.tl{font:600 14px Inter,sans-serif;margin:14px 0 2px}
+.tape{display:flex;gap:5px;padding:4px 4px 8px;min-height:62px}
+.t{flex:0 0 38px;text-align:center}
+.t b{display:grid;place-items:center;height:46px;border:2px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);font:600 20px "JetBrains Mono",monospace}
+.t.done b{background:var(--fill);color:var(--fillInk)}
+.t.now b{outline:4px solid var(--line);outline-offset:3px}
+.t.gone b{border-style:dashed;opacity:.35}
+.t.sign b{border:none;background:none}
+.t span{display:block;font:11px "JetBrains Mono",monospace;opacity:.7;margin-top:3px}
+.meter{position:relative;height:30px;border:2px solid var(--line);border-radius:7px;background:var(--bg);overflow:hidden;margin-top:6px}
+.meter .fill{position:absolute;inset:0 auto 0 0;background:var(--fill);transition:width .25s}
+.meter .fill.over{background:repeating-linear-gradient(45deg,var(--fill) 0 8px,transparent 8px 14px)}
+.meter .lim{position:absolute;top:-2px;bottom:-2px;left:80%;border-left:3px dashed var(--line)}
+.mlab{display:flex;justify-content:space-between;font:12px "JetBrains Mono",monospace;margin-top:4px;opacity:.8}
+.msg{font-size:18px;line-height:1.45;min-height:3.2em;margin:16px 0 16px;max-width:none}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.prog{font:14px "JetBrains Mono",monospace;margin-left:auto}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:22px}
+.stats div{border-top:2px solid var(--line);padding-top:6px}
+.stats b{display:block;font:700 clamp(18px,2.4vw,26px) "Space Grotesk",sans-serif;overflow-wrap:anywhere}
+.stats span{font-size:13px}
+.legend{font-size:14px;margin-top:14px;opacity:.85}
+.code{background:var(--codeBg);color:var(--ink);border-radius:10px;padding:12px 0;font-size:13.5px;line-height:1.6}
+.code div{padding:0 14px;white-space:pre}
+.code div i{display:inline-block;width:2.6em;font-style:normal;opacity:.45;user-select:none}
+.code div.on{background:#b8f5d0;color:#0a0a0a}
+.code div.on i{opacity:.8}
+
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:clamp(20px,3vw,40px)}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:clamp(16px,2.4vw,28px)}
+.big{font:700 clamp(20px,2.8vw,32px) "JetBrains Mono",monospace;background:var(--mint);color:var(--mintInk);padding:14px 18px;border-radius:10px;margin:0 0 14px;overflow-x:auto;white-space:pre}
+table.it{border-collapse:collapse;font:15px "JetBrains Mono",monospace;width:100%}
+table.it th,table.it td{text-align:right;padding:8px 12px;border-bottom:1px solid color-mix(in srgb,var(--line) 30%,transparent)}
+table.it th{font:600 13px Inter,sans-serif;border-bottom:2px solid var(--line)}
+table.it td:first-child,table.it th:first-child{text-align:left}
+.card{border-top:3px solid var(--line);padding-top:10px}
+.card.us{background:var(--mint);color:var(--mintInk);border-radius:0 0 10px 10px;padding:10px 14px 4px}
+.card .tag{font:600 12px Inter,sans-serif;text-transform:uppercase;letter-spacing:.06em;opacity:.75}
+.copyrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+pre.full{background:var(--codeBg);padding:16px;border-radius:10px;font-size:14px;line-height:1.55;margin:0}
+ol.refs{padding-left:1.3em;max-width:75ch}
+ol.refs li{margin-bottom:12px}
+.muted{color:var(--soft);font-size:14px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="band"><div class="wrap">
+<h1>Reverse integer</h1>
+<p>LeetCode #7, solved in C <b>without any 64-bit type</b>. Pop the last digit of <code>x</code> with <code>% 10</code>, push it onto <code>rev</code> with <code>* 10 +</code>, and check against <code>INT_MAX / 10</code> one step <em>before</em> the multiply could overflow. O(log |x|) time, O(1) space.</p>
+<nav class="scroll" aria-label="Sections"><a href="#lab">Step through it</a><a href="#poppush">Pop and push</a><a href="#neg">Negatives</a><a href="#overflow">Overflow check</a><a href="#ways">Approaches</a><a href="#code">Code</a><a href="#refs">References</a></nav>
+</div></header>
+
+<section id="lab" class="band"><div class="wrap lab">
+<div>
+<form id="f">
+<label for="x">x</label>
+<input id="x" value="1534236469" maxlength="12" inputmode="numeric" autocomplete="off" spellcheck="false" aria-describedby="hint">
+<button class="pri" type="submit">Run</button>
+</form>
+<p class="err" id="err" role="alert"></p>
+<div class="presets" id="presets" aria-label="Examples"></div>
+<p class="tl">Digits of <code>x</code></p>
+<div class="scroll"><div class="tape" id="tx"></div></div>
+<p class="tl">Digits of <code>rev</code></p>
+<div class="scroll"><div class="tape" id="trev"></div></div>
+<p class="tl">|rev| against the limit <code>INT_MAX / 10 = 214748364</code></p>
+<div class="meter" aria-hidden="true"><div class="fill" id="mfill"></div><div class="lim"></div></div>
+<div class="mlab"><span>0</span><span id="mval"></span></div>
+<p class="msg" id="msg" aria-live="polite"></p>
+<div class="ctl">
+<button id="prev" type="button" aria-label="Previous step">← Back</button>
+<button id="next" type="button" class="pri" aria-label="Next step">Next →</button>
+<button id="play" type="button">Play</button>
+<button id="reset" type="button">Restart</button>
+<span class="prog" id="prog"></span>
+</div>
+<div class="stats" id="stats"></div>
+<p class="legend" id="hint">Filled: digits already moved into <code>rev</code>. Ringed: the digit being moved now. Dashed: digits already popped off <code>x</code>. The dashed line on the meter is the limit; once <code>|rev|</code> passes it before a push, the result cannot fit in 32 bits. Arrow keys also step.</p>
+</div>
+<div>
+<h3>The C code, line by line</h3>
+<div class="code scroll" id="src" role="region" aria-label="C source with the current line highlighted"></div>
+</div>
+</div></section>
+
+<section id="poppush" class="band"><div class="wrap grid2">
+<div>
+<h2>Pop a digit, push a digit</h2>
+<p>The last digit of any integer is <code>x % 10</code>, and <code>x / 10</code> drops it. Appending a digit to the right of <code>rev</code> is <code>rev * 10 + digit</code>: shift every digit one place left, then drop the new one into the ones place.</p>
+<p class="big">digit = x % 10;  x /= 10;
+rev = rev * 10 + digit;</p>
+<p>Digits leave <code>x</code> from the right and enter <code>rev</code> from the right, so the order flips. The loop stops when <code>x</code> reaches 0, after at most 10 rounds for a 32-bit int.</p>
+<p>Trailing zeros vanish on their own: reversing <code>120</code> first pushes a 0 onto a rev of 0, which stays 0, so the answer is <code>21</code>.</p>
+</div>
+<div class="scroll">
+<table class="it" id="tbl" aria-label="Iterations of reverse(123)"></table>
+<p class="muted" style="margin-top:10px">reverse(123), one row per pass through the loop.</p>
+</div>
+</div></section>
+
+<section id="neg" class="band"><div class="wrap grid2">
+<div>
+<h2>Negatives need no special case</h2>
+<p>Since C99, integer <code>/</code> truncates toward zero and <code>%</code> takes the sign of the dividend. So <code>-123 % 10</code> is <code>-3</code> and <code>-123 / 10</code> is <code>-12</code>. Every digit popped off a negative <code>x</code> is negative, and <code>rev</code> builds up negative: −3, −32, −321.</p>
+<p>That is why the code needs no <code>abs()</code>, which would itself overflow on <code>INT_MIN</code> (there is no +2147483648).</p>
+</div>
+<div>
+<h2>Not every language agrees</h2>
+<p>Python floors instead: <code>-123 % 10 == 7</code> and <code>-123 // 10 == -13</code>. A line-for-line port of this loop to Python reverses negatives wrongly, so Python solutions usually reverse <code>abs(x)</code> and put the sign back. JavaScript, Java, C++ and Go truncate like C.</p>
+</div>
+</div></section>
+
+<section id="overflow" class="band"><div class="wrap">
+<h2>Check one step before the overflow</h2>
+<p>The problem forbids 64-bit integers, so you cannot compute <code>rev * 10 + digit</code> and then ask whether it is too big: in C, signed overflow is undefined behaviour, and the damage is done. Compare against the limit divided by 10 first.</p>
+<div class="grid2">
+<div>
+<p class="big">INT_MAX     = 2147483647
+INT_MAX/10  = 214748364 | 7</p>
+<h3>Positive side</h3>
+<p>If <code>rev &gt; 214748364</code>, then <code>rev * 10 ≥ 2147483650</code>, already past <code>INT_MAX</code>. If <code>rev == 214748364</code>, then <code>rev * 10 = 2147483640</code>, and only a digit up to 7 still fits.</p>
+</div>
+<div>
+<p class="big">INT_MIN     = -2147483648
+INT_MIN/10  = -214748364 | -8</p>
+<h3>Negative side</h3>
+<p>Mirror image: overflow if <code>rev &lt; -214748364</code>, or if <code>rev == -214748364</code> and the digit is below −8. The limit digit is 8, not 7, because the negative range has one extra value.</p>
+</div>
+</div>
+<h3 style="margin-top:12px">The digit tests never actually fire</h3>
+<p>For <code>rev</code> to equal <code>214748364</code> it must already hold 9 digits, so <code>x</code> has exactly one digit left: the input's leading digit. A 10-digit int starts with 1 or 2, which is never above 7. So only the <code>rev &gt; INT_MAX / 10</code> half matters in practice; the full test stays in the code because it states the bound exactly and costs nothing.</p>
+</div></section>
+
+<section id="ways" class="band"><div class="wrap">
+<h2>Three ways to catch the overflow</h2>
+<div class="grid3">
+<div class="card">
+<p class="tag">Not allowed here</p>
+<h3>Use a wider type</h3>
+<p>Build <code>rev</code> in a <code>long long</code>, then return 0 if it lies outside the int range. Simplest, and fine in real code, but the problem says to assume 64-bit integers are unavailable.</p>
+</div>
+<div class="card">
+<p class="tag">Works, heavier</p>
+<h3>Go through a string</h3>
+<p>Print <code>x</code> with <code>snprintf</code>, reverse the characters, parse with <code>strtol</code> and compare against the int range. Needs a buffer, library calls and still a range check; <code>strtol</code> returns a <code>long</code>, which is 64-bit on most systems.</p>
+</div>
+<div class="card us">
+<p class="tag">This solution</p>
+<h3>Check before multiplying</h3>
+<p>Compare <code>rev</code> with <code>INT_MAX / 10</code> and <code>INT_MIN / 10</code> before each push. Two ints, no undefined behaviour, no wider type. The same trick guards <code>atoi</code> (LeetCode 8).</p>
+</div>
+</div>
+</div></section>
+
+<section id="code" class="band"><div class="wrap">
+<div class="copyrow"><h2 style="margin:0">The solution</h2><button id="copy" type="button">Copy</button></div>
+<pre class="full" id="full"></pre>
+<p class="muted" style="margin-top:10px">From <code>math/reverse_integer/reverse_integer.c</code>. Paste the function (with <code>&lt;limits.h&gt;</code>) into LeetCode as is.</p>
+</div></section>
+
+<section id="refs" class="band"><div class="wrap">
+<h2>References</h2>
+<ol class="refs">
+<li><a href="https://leetcode.com/problems/reverse-integer/">LeetCode 7: Reverse Integer</a>. The problem, including the rule that 64-bit integers are off limits.</li>
+<li><a href="https://en.cppreference.com/w/c/language/operator_arithmetic">cppreference: C arithmetic operators</a>. Integer division truncates toward zero since C99, and signed overflow is undefined behaviour.</li>
+<li><a href="https://wiki.sei.cmu.edu/confluence/display/c/INT32-C.+Ensure+that+operations+on+signed+integers+do+not+result+in+overflow">SEI CERT C, INT32-C</a>. Ensure that operations on signed integers do not overflow, with the precondition-test pattern used here.</li>
+<li><a href="https://leetcode.com/problems/string-to-integer-atoi/">LeetCode 8: String to Integer (atoi)</a>. Same push-a-digit loop, same overflow check, but clamping to the limit instead of returning 0.</li>
+</ol>
+</div></section>
+
+<script>
+{
+const SRC=[
+[11,'int reverse(int x) {'],
+[12,'    int rev = 0;'],
+[13,''],
+[14,'    while (x != 0) {'],
+[15,'        int digit = x % 10;  // C truncates toward zero: -123 % 10 == -3'],
+[16,'        x /= 10;'],
+[17,''],
+[18,'        // rev * 10 + digit must stay within range.'],
+[19,'        // INT_MAX = 2147483647 -> last digit 7'],
+[20,'        // INT_MIN = -2147483648 -> last digit -8'],
+[21,'        if (rev > INT_MAX / 10 || (rev == INT_MAX / 10 && digit > 7))'],
+[22,'            return 0;'],
+[23,'        if (rev < INT_MIN / 10 || (rev == INT_MIN / 10 && digit < -8))'],
+[24,'            return 0;'],
+[25,''],
+[26,'        rev = rev * 10 + digit;'],
+[27,'    }'],
+[28,''],
+[29,'    return rev;'],
+[30,'}']];
+const FULL='#include <limits.h>\n\n'+SRC.map(r=>r[1]).join('\n');
+const MAX=2147483647,MIN=-2147483648,LIM=214748364;
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const PRESETS=[123,-123,120,0,1534236469,MAX,MIN,1463847412,-2147483412];
+// JS % and Math.trunc match C99 integer semantics for these magnitudes.
+const cdiv=a=>Math.trunc(a/10);
+let X=0,F=[],k=0,timer=null,digs='';
+
+function build(x0){
+  const out=[];let x=x0,rev=0,p=0;
+  out.push({st:'init',line:12,x,rev,p});
+  while(x!==0){
+    const d=x%10;
+    out.push({st:'pop',line:15,x,rev,d,p});
+    const nx=cdiv(x);x=nx;p++;
+    out.push({st:'div',line:16,x,rev,d,p});
+    const posOv=rev>LIM||(rev===LIM&&d>7),negOv=rev<-LIM||(rev===-LIM&&d<-8);
+    const line=x0<0?23:21;
+    if(posOv||negOv){out.push({st:'ovf',line:posOv?22:24,x,rev,d,p,chk:posOv?21:23});return out;}
+    out.push({st:'check',line,x,rev,d,p});
+    rev=rev*10+d;
+    out.push({st:'push',line:26,x,rev,d,p,prev:out[out.length-1].rev});
+  }
+  out.push({st:'end',line:14,x,rev,p});
+  out.push({st:'done',line:29,x,rev,p});
+  return out;
+}
+
+function say(f){
+  const neg=X<0;
+  switch(f.st){
+    case 'init':return `x = ${X}, rev = 0.${X===0?' x is already 0, so the loop body never runs.':''}`;
+    case 'pop':return `digit = x % 10 = ${f.x} % 10 = <b>${f.d}</b>.${neg&&f.p===0?' The remainder keeps the sign of x, so it is negative.':''}`;
+    case 'div':return `x /= 10 drops that digit: x = ${f.x}.`;
+    case 'check':{
+      const r=f.rev;
+      if(!neg)return r===LIM?`rev equals INT_MAX / 10 exactly, and digit ${f.d} ≤ 7, so the push still fits.`:`rev = ${r} ≤ ${LIM}, so rev * 10 + ${f.d} fits in an int.`;
+      return r===-LIM?`rev equals INT_MIN / 10 exactly, and digit ${f.d} ≥ −8, so the push still fits.`:`rev = ${r} ≥ −${LIM}, so rev * 10 + (${f.d}) fits in an int.`;}
+    case 'push':return f.prev===0&&f.d===0?`rev = 0 * 10 + 0 = 0. A trailing zero of x just disappears.`:`rev = ${f.prev} * 10 + ${f.d<0?'('+f.d+')':f.d} = <b>${f.rev}</b>.`;
+    case 'ovf':{
+      const r=f.rev,big=r*10+f.d;
+      return `rev = ${r} is past ${r>0?'':'−'}${LIM}: rev * 10 + ${f.d<0?'('+f.d+')':f.d} would be ${big.toLocaleString('en-US')}, outside [${MIN}, ${MAX}]. <b>Return 0</b> before multiplying.`;}
+    case 'end':return `x is 0, so the loop ends.`;
+    case 'done':return `Return <b>${f.rev}</b>.`;
+  }
+}
+
+function render(){
+  const f=F[k],n=digs.length;
+  // x tape: digit i (from left) is popped once p > n-1-i.
+  const nowX=f.st==='pop'?n-1-f.p:-1;
+  const sign=X<0?'<div class="t sign"><b>−</b><span></span></div>':'';
+  $('tx').innerHTML=sign+[...digs].map((c,i)=>{
+    const gone=X!==0&&i>=n-f.p;
+    return `<div class="t${gone?' gone':''}${i===nowX?' now':''}"><b>${c}</b><span>${n-1-i}</span></div>`;}).join('');
+  const rs=String(Math.abs(f.rev)),pushed=f.st==='push';
+  $('trev').innerHTML=(f.rev<0?'<div class="t sign"><b>−</b><span></span></div>':'')+(f.p===0&&f.rev===0?'<div class="t gone"><b>0</b><span></span></div>':
+    [...rs].map((c,i)=>`<div class="t done${pushed&&i===rs.length-1?' now':''}"><b>${c}</b><span></span></div>`).join(''));
+  const a=Math.abs(f.rev),over=f.st==='ovf';
+  $('mfill').style.width=Math.min(100,a/LIM*80)+'%';
+  $('mfill').classList.toggle('over',over);
+  $('mval').textContent=`|rev| = ${a.toLocaleString('en-US')}`;
+  $('msg').innerHTML=say(f);
+  const st=[['x',f.x],['digit',f.d??'–'],['rev',f.rev],['loop pass',f.p]];
+  $('stats').innerHTML=st.map(([l,v])=>`<div><b>${v}</b><span class="mono">${l}</span></div>`).join('');
+  for(const d of $('src').children){const ln=+d.dataset.n;d.classList.toggle('on',ln===f.line||ln===f.chk);}
+  $('prog').textContent=`step ${k+1} / ${F.length}`;
+  $('prev').disabled=k===0;$('next').disabled=k===F.length-1;
+  if(k===F.length-1)stop();
+}
+
+function load(x){stop();X=x;digs=String(Math.abs(x));F=build(x);k=0;render();}
+function stop(){if(timer){clearInterval(timer);timer=null;$('play').textContent='Play';}}
+function go(d){k=Math.max(0,Math.min(F.length-1,k+d));render();}
+
+$('src').innerHTML=SRC.map(([n,t])=>`<div data-n="${n}"><i>${n}</i>${esc(t)}</div>`).join('');
+$('full').textContent=FULL;
+$('presets').innerHTML=PRESETS.map(p=>`<button type="button" data-x="${p}">${p}</button>`).join('');
+
+// Worked table for 123
+{
+  let x=123,rev=0,rows='';
+  while(x){const d=x%10;x=cdiv(x);const r=rev*10+d;rows+=`<tr><td>${x*10+d}</td><td>${d}</td><td>${x}</td><td>${rev} · 10 + ${d} = ${r}</td></tr>`;rev=r;}
+  $('tbl').innerHTML=`<thead><tr><th>x before</th><th>digit = x % 10</th><th>x / 10</th><th>rev</th></tr></thead><tbody>${rows}</tbody>`;
+}
+
+$('f').addEventListener('submit',e=>{
+  e.preventDefault();
+  const raw=$('x').value.trim().replace(/[\s,_]/g,'');
+  if(!/^[-+]?\d+$/.test(raw)){$('err').textContent='Enter a whole number, like 123 or -456.';return;}
+  const v=Number(raw);
+  if(v>MAX||v<MIN){$('err').textContent=`x must fit in a 32-bit int: ${MIN} to ${MAX}.`;return;}
+  $('err').textContent='';$('x').value=String(v);load(v);
+});
+$('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('err').textContent='';$('x').value=b.dataset.x;load(+b.dataset.x);});
+$('prev').addEventListener('click',()=>{stop();go(-1);});
+$('next').addEventListener('click',()=>{stop();go(1);});
+$('reset').addEventListener('click',()=>load(X));
+$('play').addEventListener('click',()=>{
+  if(timer){stop();return;}
+  if(k===F.length-1)k=0;
+  $('play').textContent='Pause';
+  timer=setInterval(()=>go(1),800);
+});
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  if(e.key==='ArrowRight'){stop();go(1);}
+  if(e.key==='ArrowLeft'){stop();go(-1);}
+});
+$('copy').addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText(FULL);$('copy').textContent='Copied';}
+  catch{$('copy').textContent='Copy failed, select the text';}
+  setTimeout(()=>{$('copy').textContent='Copy';},1800);
+});
+
+load(1534236469);
+k=F.length-1;render();
+}
+</script>
+</body>
+</html>
