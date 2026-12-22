@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>String to integer (atoi)</title>
+<meta name="claude:search" content="An interactive explainer of the string to integer (atoi) problem, LeetCode 8, solved in C in one pass: skip spaces, read one sign, read digits, and clamp to the 32-bit range by checking against INT_MAX / 10 before each push. Type any string and step through it character by character while the matching line of C lights up and a meter tracks the result against the overflow limit. Black and white with a mint field, plus the four phases, an edge-case table, the clamp rule, approaches compared and references.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#0a0a0a,#eafff1);--mint:light-dark(#b8f5d0,#0f2a1c);--mintInk:light-dark(#0a0a0a,#b8f5d0);--soft:light-dark(#5a5a5a,#9fbfaa);--line:light-dark(#0a0a0a,#b8f5d0);--fill:light-dark(#0a0a0a,#b8f5d0);--fillInk:light-dark(#fff,#000);--codeBg:light-dark(#f4f4f4,#0b0b0b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,52px)}
+h2{font-size:clamp(24px,3.2vw,34px);margin-top:0}
+h3{font-size:19px;line-height:1.25}
+p{margin:0 0 1em;max-width:68ch}
+code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+code{overflow-wrap:anywhere;font-size:.92em}
+pre,.scroll{overflow-x:auto}
+a{color:inherit;text-underline-offset:3px}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{padding-bottom:20px}
+header p{color:var(--soft);font-size:17px}
+nav.scroll{display:flex;gap:18px;white-space:nowrap;padding:10px 0 0;font-size:15px}
+nav.scroll a{flex:none}
+
+#lab{background:var(--mint);color:var(--mintInk)}
+.lab{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:900px){.lab{grid-template-columns:minmax(0,1fr)}}
+form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:18px}
+label{font-weight:600}
+input{font:16px "JetBrains Mono",monospace;padding:10px 12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;width:min(100%,240px);min-height:44px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.pri{background:var(--fill);color:var(--fillInk)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--line);outline-offset:3px}
+button:disabled{opacity:.4;cursor:default}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:-8px 0 18px}
+.presets button{min-height:36px;font:14px "JetBrains Mono",monospace;padding:0 10px;border-width:1px}
+.err{font-size:14px;font-weight:600;margin:-8px 0 14px;min-height:0}
+
+.tl{font:600 14px Inter,sans-serif;margin:14px 0 2px}
+.tape{display:flex;gap:5px;padding:4px 4px 8px;min-height:62px}
+.t{flex:0 0 38px;text-align:center}
+.t b{display:grid;place-items:center;height:46px;border:2px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);font:600 20px "JetBrains Mono",monospace}
+.t.done b{background:var(--fill);color:var(--fillInk)}
+.t.now b{outline:4px solid var(--line);outline-offset:3px}
+.t.gone b{border-style:dashed;opacity:.35}
+.t.sign b{border:none;background:none}
+.t span{display:block;font:11px "JetBrains Mono",monospace;opacity:.7;margin-top:3px}
+.meter{position:relative;height:30px;border:2px solid var(--line);border-radius:7px;background:var(--bg);overflow:hidden;margin-top:6px}
+.meter .fill{position:absolute;inset:0 auto 0 0;background:var(--fill);transition:width .25s}
+.meter .fill.over{background:repeating-linear-gradient(45deg,var(--fill) 0 8px,transparent 8px 14px)}
+.meter .lim{position:absolute;top:-2px;bottom:-2px;left:80%;border-left:3px dashed var(--line)}
+.mlab{display:flex;justify-content:space-between;font:12px "JetBrains Mono",monospace;margin-top:4px;opacity:.8}
+.msg{font-size:18px;line-height:1.45;min-height:3.2em;margin:16px 0 16px;max-width:none}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.prog{font:14px "JetBrains Mono",monospace;margin-left:auto}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:22px}
+.stats div{border-top:2px solid var(--line);padding-top:6px}
+.stats b{display:block;font:700 clamp(18px,2.4vw,26px) "Space Grotesk",sans-serif;overflow-wrap:anywhere}
+.stats span{font-size:13px}
+.legend{font-size:14px;margin-top:14px;opacity:.85}
+.code{background:var(--codeBg);color:var(--ink);border-radius:10px;padding:12px 0;font-size:13.5px;line-height:1.6}
+.code div{padding:0 14px;white-space:pre}
+.code div i{display:inline-block;width:2.6em;font-style:normal;opacity:.45;user-select:none}
+.code div.on{background:#b8f5d0;color:#0a0a0a}
+.code div.on i{opacity:.8}
+
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:clamp(20px,3vw,40px)}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:clamp(16px,2.4vw,28px)}
+.big{font:700 clamp(20px,2.8vw,32px) "JetBrains Mono",monospace;background:var(--mint);color:var(--mintInk);padding:14px 18px;border-radius:10px;margin:0 0 14px;overflow-x:auto;white-space:pre}
+table.it{border-collapse:collapse;font:15px "JetBrains Mono",monospace;width:100%}
+table.it th,table.it td{text-align:right;padding:8px 12px;border-bottom:1px solid color-mix(in srgb,var(--line) 30%,transparent)}
+table.it th{font:600 13px Inter,sans-serif;border-bottom:2px solid var(--line)}
+table.it td:first-child,table.it th:first-child{text-align:left}
+.card{border-top:3px solid var(--line);padding-top:10px}
+.card.us{background:var(--mint);color:var(--mintInk);border-radius:0 0 10px 10px;padding:10px 14px 4px}
+.card .tag{font:600 12px Inter,sans-serif;text-transform:uppercase;letter-spacing:.06em;opacity:.75}
+.copyrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+pre.full{background:var(--codeBg);padding:16px;border-radius:10px;font-size:14px;line-height:1.55;margin:0}
+ol.refs{padding-left:1.3em;max-width:75ch}
+ol.refs li{margin-bottom:12px}
+.muted{color:var(--soft);font-size:14px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+input#s{width:min(100%,360px)}
+.t.skip b{border-style:dashed;opacity:.4}
+.t.sgn b{border-width:4px;border-style:double}
+.t.ign b{opacity:.3}
+.t.stop b,.t.ovf b{background:repeating-linear-gradient(45deg,transparent 0 6px,color-mix(in srgb,var(--line) 25%,transparent) 6px 10px)}
+.t.end b{font-size:13px;border-style:dotted}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:0;margin:18px 0 8px;counter-reset:s}
+.steps div{border:2px solid var(--line);margin:0 -2px -2px 0;padding:14px 16px}
+.steps div.hl{background:var(--mint);color:var(--mintInk)}
+.steps h3{margin-bottom:6px}
+.steps code.k{display:block;margin:6px 0 8px;font-size:13px}
+.steps p{font-size:15px;margin:0}
+table.ec{border-collapse:collapse;width:100%;font-size:15px}
+table.ec th,table.ec td{text-align:left;padding:8px 12px;border-bottom:1px solid color-mix(in srgb,var(--line) 30%,transparent);vertical-align:top}
+table.ec th{font:600 13px Inter,sans-serif;border-bottom:2px solid var(--line)}
+table.ec td:nth-child(-n+2){font-family:"JetBrains Mono",monospace;white-space:pre}
+table.cmp td:nth-child(-n+2){font-family:inherit;white-space:normal}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-family:Inter,sans-serif}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band"><div class="wrap">
+<h1>String to integer (atoi)</h1>
+<p>LeetCode #8, solved in C in <b>one pass with an index <code>i</code></b>: skip spaces, read at most one sign, read digits until the first non-digit, and <b>clamp</b> to the 32-bit range. The overflow test runs one step <em>before</em> the multiply, so no 64-bit type is needed. O(n) time, O(1) space.</p>
+<nav class="scroll" aria-label="Sections"><a href="#lab">Step through it</a><a href="#phases">Four phases</a><a href="#edges">Edge cases</a><a href="#overflow">Clamping</a><a href="#ways">Approaches</a><a href="#code">Code</a><a href="#refs">References</a></nav>
+</div></header>
+
+<section id="lab" class="band"><div class="wrap lab">
+<div>
+<form id="f">
+<label for="s">s</label>
+<input id="s" value="   -042abc" maxlength="40" autocomplete="off" spellcheck="false" aria-describedby="hint">
+<button class="pri" type="submit">Run</button>
+</form>
+<div class="presets" id="presets" aria-label="Examples"></div>
+<p class="tl">Characters of <code>s</code>, with their index <code>i</code></p>
+<div class="scroll"><div class="tape" id="ts"></div></div>
+<p class="tl">result against the limit <code>INT_MAX / 10 = 214748364</code></p>
+<div class="meter" aria-hidden="true"><div class="fill" id="mfill"></div><div class="lim"></div></div>
+<div class="mlab"><span>0</span><span id="mval"></span></div>
+<p class="msg" id="msg" aria-live="polite"></p>
+<div class="ctl">
+<button id="prev" type="button" aria-label="Previous step">← Back</button>
+<button id="next" type="button" class="pri" aria-label="Next step">Next →</button>
+<button id="play" type="button">Play</button>
+<button id="reset" type="button">Restart</button>
+<span class="prog" id="prog"></span>
+</div>
+<div class="stats" id="stats"></div>
+<p class="legend" id="hint">Dashed: spaces skipped. Double border: the sign. Filled: digits read into <code>result</code>. Ringed: the character at <code>i</code> now. Hatched: where reading stopped. Faded: ignored. <code>␣</code> is a space and <code>\0</code> is the end of the string. The run updates as you type; arrow keys also step.</p>
+</div>
+<div>
+<h3>The C code, line by line</h3>
+<div class="code scroll" id="src" role="region" aria-label="C source with the current line highlighted"></div>
+</div>
+</div></section>
+
+<section id="phases" class="band"><div class="wrap">
+<h2>Four phases, always in this order</h2>
+<p>The problem is a tiny parser. Each phase consumes characters while they match, then hands <code>i</code> to the next phase. Nothing ever moves <code>i</code> backwards, and once the digit phase ends, the rest of the string is never looked at.</p>
+<div class="steps">
+<div><h3>1. Whitespace</h3><code class="k">while (s[i] == ' ') i++;</code><p>Only the space character counts. A tab or newline is just a non-digit, so it ends the parse with 0.</p></div>
+<div><h3>2. Sign</h3><code class="k">if (s[i] == '+' || s[i] == '-')</code><p>At most one. <code>"+-12"</code> reads <code>+</code>, then sees <code>-</code> where a digit should be and stops: 0.</p></div>
+<div class="hl"><h3>3. Digits</h3><code class="k">result = result * 10 + (s[i] - '0');</code><p>Characters <code>'0'</code>–<code>'9'</code> are consecutive in every C character set, so <code>s[i] - '0'</code> is the digit's value. Leading zeros add nothing.</p></div>
+<div><h3>4. Clamp</h3><code class="k">return sign == 1 ? INT_MAX : INT_MIN;</code><p>If the next push would pass 2147483647, stop and return the nearest end of the int range.</p></div>
+</div>
+<p class="muted">A non-digit inside the number ends it: <code>"1337c0d3"</code> is 1337, and the <code>0d3</code> after the <code>c</code> is never read.</p>
+</div></section>
+
+<section id="edges" class="band"><div class="wrap">
+<h2>Edge cases the phases already handle</h2>
+<p>None of these needs its own <code>if</code>. Each result below is computed on this page by the same logic as the C function; click a row to step through it.</p>
+<div class="scroll"><table class="ec stack" id="ec"></table></div>
+</div></section>
+
+<section id="overflow" class="band"><div class="wrap">
+<h2>Clamp, checked one step early</h2>
+<p>Signed overflow in C is undefined behaviour, so <code>result * 10 + digit</code> must never be computed when it would not fit. Compare with the limit divided by 10 first, exactly as in <a href="../../math/reverse_integer/explainer.html">Reverse integer</a>, but on overflow return the limit instead of 0.</p>
+<div class="grid2">
+<div>
+<p class="big">INT_MAX     = 2147483647
+INT_MAX/10  = 214748364 | 7</p>
+<h3>Positive</h3>
+<p>If <code>result &gt; 214748364</code>, then <code>result * 10</code> is already at least 2147483650. If <code>result == 214748364</code>, only a digit up to 7 still fits. Otherwise return <code>INT_MAX</code>.</p>
+</div>
+<div>
+<p class="big">INT_MIN     = -2147483648
+INT_MIN/10  = -214748364 | -8</p>
+<h3>Negative, with the same check</h3>
+<p>The magnitude is built positive, so the test is identical. The one case that differs is a final 8: <code>-2147483648</code> fits, but the check still fires and returns <code>INT_MIN</code>, which is that very number. Any bigger magnitude should clamp to <code>INT_MIN</code> anyway.</p>
+</div>
+</div>
+<h3 style="margin-top:12px">Why <code>sign * result</code> is safe</h3>
+<div class="grid2">
+<div>
+<p><b>The int range is lopsided.</b> It runs from −2,147,483,648 to +2,147,483,647: the negative side has one extra value. So <b>2147483648 does not fit in an int, but −2147483648 does.</b></p>
+<p><b>The code builds a positive number.</b> Digits go into <code>result</code> as a positive value, the sign is kept apart in <code>sign</code>, and only the last line puts them together. For <code>"-42"</code>: result = 42, sign = −1, return −1 · 42 = −42.</p>
+<p><b>The worry.</b> For <code>"-2147483648"</code> the answer is a valid int, but to get there <code>result</code> would first have to hold +2147483648, which overflows.</p>
+</div>
+<div>
+<p><b>Why it never happens.</b> The check fires one step early, on the last digit:</p>
+<p class="big">result = 214748364
+digit  = 8  (&gt; 7)
+→ return INT_MIN</p>
+<p>So <code>result</code> never goes past 2147483647, <code>-result</code> is at least −2147483647, and <code>sign * result</code> always fits. Here the clamp is also the exact answer, since the input really is <code>INT_MIN</code>.</p>
+</div>
+</div>
+<h3>The alternative: build the number negative</h3>
+<p>Accumulate with <code>result = result * 10 - digit</code> (−4, −42, …) and compare with <code>INT_MIN / 10</code>. The negative side has more room, so −2147483648 is reached naturally. But then a positive input like <code>"2147483648"</code> also reaches −2147483648, and flipping that to positive overflows, so positives need a second check.</p>
+<div class="scroll"><table class="ec cmp stack">
+<thead><tr><th>Approach</th><th>Negative edge</th><th>Positive edge</th><th>Checks</th></tr></thead>
+<tbody>
+<tr><td>Build positive, apply sign at the end (this solution)</td><td>Clamp returns <code>INT_MIN</code> before any overflow</td><td>Fine</td><td>1</td></tr>
+<tr><td>Build negative, flip for positives</td><td>Reached naturally</td><td>Flipping overflows; needs care</td><td>2</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section id="ways" class="band"><div class="wrap">
+<h2>Three ways to write it</h2>
+<div class="grid3">
+<div class="card">
+<p class="tag">Simple, wider type</p>
+<h3>Accumulate in <code>long long</code></h3>
+<p>Read digits into a 64-bit value and clamp as soon as it passes 2³¹. You must still stop early: a 40-digit string overflows even a <code>long long</code>.</p>
+</div>
+<div class="card">
+<p class="tag">Formal</p>
+<h3>A state machine</h3>
+<p>States start, signed, in-number and end, with a table of transitions by character class. It is the textbook way to build a lexer and makes every rule explicit, but for four phases it is more code than the straight line.</p>
+</div>
+<div class="card us">
+<p class="tag">This solution</p>
+<h3>Straight-line phases</h3>
+<p>Three loops or ifs in sequence over one index, with the <code>INT_MAX / 10</code> test before each push. Plain <code>int</code>s, no undefined behaviour, one pass.</p>
+</div>
+</div>
+<p class="muted" style="margin-top:18px">The C library's <code>atoi</code> is not a drop-in answer: it skips all whitespace (tabs and newlines too), and its result on overflow is undefined. <code>strtol</code> reports overflow but returns a <code>long</code>, still skips every <code>isspace</code> character, and accepts things LeetCode does not.</p>
+</div></section>
+
+<section id="code" class="band"><div class="wrap">
+<div class="copyrow"><h2 style="margin:0">The solution</h2><button id="copy" type="button">Copy</button></div>
+<pre class="full" id="full"></pre>
+<p class="muted" style="margin-top:10px">From <code>string/string_to_integer_atoi/string_to_integer_atoi.c</code>. Paste the function (with <code>&lt;limits.h&gt;</code>) into LeetCode as is.</p>
+</div></section>
+
+<section id="refs" class="band"><div class="wrap">
+<h2>References</h2>
+<ol class="refs">
+<li><a href="https://leetcode.com/problems/string-to-integer-atoi/">LeetCode 8: String to Integer (atoi)</a>. The problem and its four-step rules.</li>
+<li><a href="https://en.cppreference.com/w/c/string/byte/atoi">cppreference: atoi, atol, atoll</a>. The library function, whose behaviour on out-of-range input is undefined.</li>
+<li><a href="https://en.cppreference.com/w/c/string/byte/strtol">cppreference: strtol</a>. The checked alternative: sets <code>errno</code> to <code>ERANGE</code> and returns <code>LONG_MAX</code> or <code>LONG_MIN</code>.</li>
+<li><a href="https://wiki.sei.cmu.edu/confluence/display/c/INT32-C.+Ensure+that+operations+on+signed+integers+do+not+result+in+overflow">SEI CERT C, INT32-C</a>. The test-before-you-operate pattern used for the overflow check.</li>
+<li><a href="https://leetcode.com/problems/reverse-integer/">LeetCode 7: Reverse Integer</a>. Same digit-push loop and overflow check, returning 0 instead of clamping.</li>
+</ol>
+</div></section>
+
+<script>
+{
+const SRC=[
+[11,'int myAtoi(char *s) {'],
+[12,'    int i = 0;'],
+[13,'    int sign = 1;'],
+[14,'    int result = 0;'],
+[15,''],
+[16,"    // 1. Whitespace: skip leading ' ' (only the space character)."],
+[17,"    while (s[i] == ' ')"],
+[18,'        i++;'],
+[19,''],
+[20,"    // 2. Sign: at most one '+' or '-'."],
+[21,"    if (s[i] == '+' || s[i] == '-') {"],
+[22,"        if (s[i] == '-')"],
+[23,'            sign = -1;'],
+[24,'        i++;'],
+[25,'    }'],
+[26,''],
+[27,'    // 3. Conversion: read digits until the first non-digit.'],
+[28,"    while (s[i] >= '0' && s[i] <= '9') {"],
+[29,"        int digit = s[i] - '0';"],
+[30,''],
+[31,'        // 4. Rounding: result * 10 + digit must not pass INT_MAX = 2147483647.'],
+[32,'        // For a negative number a last digit of 8 gives exactly INT_MIN,'],
+[33,'        // which is also what clamping returns, so one check covers both signs.'],
+[34,'        if (result > INT_MAX / 10 || (result == INT_MAX / 10 && digit > 7))'],
+[35,'            return sign == 1 ? INT_MAX : INT_MIN;'],
+[36,''],
+[37,'        result = result * 10 + digit;'],
+[38,'        i++;'],
+[39,'    }'],
+[40,''],
+[41,'    return sign * result;'],
+[42,'}']];
+const FULL='#include <limits.h>\n\n'+SRC.map(r=>r[1]).join('\n');
+const MAX=2147483647,MIN=-2147483648,LIM=214748364;
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const fmt=n=>n<0?'−'+Math.abs(n).toLocaleString('en-US'):n.toLocaleString('en-US');
+const ch=c=>c===undefined?'\\0':c===' '?'␣':c;
+const PRESETS=['42','   -042','1337c0d3','0-1','words and 987','+-12','-91283472332','2147483648','-2147483648'];
+const EDGES=[
+['42','Plain digits.'],
+['   -042','Spaces skipped, sign read, the leading 0 adds nothing.'],
+['1337c0d3','Reading stops at c; the rest is ignored.'],
+['0-1','Reads 0. The - is not a digit, and a sign only counts before the digits.'],
+['words and 987','w is neither a sign nor a digit, so no digits are read.'],
+['','Nothing to read: s[0] is already the end.'],
+['+-12','Only one sign. The second one stops the parse.'],
+['   +0 123','A space after the digits ends them, so only 0 is read.'],
+['-000000000000001','Sixteen characters, but leading zeros keep result tiny.'],
+['2147483647','Exactly INT_MAX: the last push is 214748364 · 10 + 7.'],
+['2147483648','One past INT_MAX: clamps to INT_MAX.'],
+['-2147483648','Exactly INT_MIN, returned by the clamp branch.'],
+['-91283472332','Far below INT_MIN: clamps after 9 digits.']];
+let S='',F=[],k=0,timer=null;
+
+function build(s){
+  const out=[],n=s.length;let i=0,sign=1,res=0,ws=0,sg=-1,start=-1;
+  const P=o=>out.push({i,sign,res,ws,sg,start,...o});
+  P({st:'init',line:14});
+  while(s[i]===' '){P({st:'ws',line:18});i++;ws=i;}
+  P({st:'wsend',line:17});
+  if(s[i]==='+'||s[i]==='-'){
+    if(s[i]==='-')sign=-1;
+    sg=i;P({st:'sign',line:s[i]==='-'?23:21});i++;
+  }else P({st:'nosign',line:21});
+  start=i;
+  while(s[i]>='0'&&s[i]<='9'&&s[i].length===1){
+    const d=s.charCodeAt(i)-48;
+    P({st:'read',line:29,d});
+    if(res>LIM||(res===LIM&&d>7)){P({st:'ovf',line:35,chk:34,d});return out;}
+    P({st:'check',line:34,d});
+    const prev=res;res=res*10+d;
+    P({st:'push',line:37,d,prev});
+    i++;
+  }
+  P({st:'stop',line:28});
+  P({st:'done',line:41});
+  return out;
+}
+const answer=s=>{const f=build(s).at(-1);return f.st==='ovf'?(f.sign>0?MAX:MIN):(f.sign*f.res||0);};
+
+function say(f){
+  const c=S[f.i],at=`s[${f.i}] = '${esc(ch(c))}'`,end=c===undefined;
+  switch(f.st){
+    case 'init':return `i = 0, sign = 1, result = 0.`;
+    case 'ws':return `${at} is a space: skip it.`;
+    case 'wsend':return end?`Reached the end of the string; there was nothing but spaces.`:f.i===0?`${at} is not a space, so there is nothing to skip.`:`${at} is not a space, so skipping stops at i = ${f.i}.`;
+    case 'sign':return c==='-'?`${at}: set sign = −1 and step past it. No second sign will be accepted.`:`${at}: a plus sign is allowed and changes nothing. Step past it.`;
+    case 'nosign':return end?`End of string, so no sign.`:`${at} is not + or −, so the number is positive (sign = 1).`;
+    case 'read':return `${at} is a digit: digit = '${f.d}' − '0' = <b>${f.d}</b>.`;
+    case 'check':return f.res===LIM?`result equals INT_MAX / 10 exactly, and digit ${f.d} ≤ 7, so the push still fits.`:`result = ${fmt(f.res)} ≤ 214,748,364, so result · 10 + ${f.d} fits in an int.`;
+    case 'push':return f.prev===0&&f.d===0?`result = 0 · 10 + 0 = 0. A leading zero adds nothing.`:`result = ${fmt(f.prev)} · 10 + ${f.d} = <b>${fmt(f.res)}</b>.`;
+    case 'ovf':{
+      const big=f.res*10+f.d,why=f.res===LIM?`equals 214,748,364 and digit ${f.d} > 7`:`is past 214,748,364`;
+      if(f.sign<0&&f.res===LIM&&f.d===8)return `result ${why}. As a negative number, −2,147,483,648 is exactly INT_MIN, and the clamp returns that same value: <b>return INT_MIN = −2147483648</b>.`;
+      return `result = ${fmt(f.res)} ${why}: result · 10 + ${f.d} would be ${fmt(big)}, beyond INT_MAX. <b>Return ${f.sign>0?'INT_MAX = 2147483647':'INT_MIN = −2147483648'}</b> before multiplying.`;}
+    case 'stop':{
+      const none=f.i===f.start?' No digits were read, so result stays 0.':'';
+      return (end?`End of string: the digit loop stops.`:`${at} is not a digit, so reading stops here and the rest is ignored.`)+none;}
+    case 'done':return `Return sign · result = ${f.sign} · ${fmt(f.res)} = <b>${f.sign*f.res||0}</b>.`;
+  }
+}
+
+function cls(f,j){
+  const st=f.st,fin=st==='stop'||st==='done'||st==='ovf';
+  if(j<f.ws)return 'skip';
+  let c='';
+  if(j===f.sg&&(f.i>f.sg||st==='sign'))c='sgn';
+  else if(f.start>=0&&j>=f.start&&(j<f.i||(j===f.i&&st==='push')))c='done';
+  if(j===f.i){
+    if(st==='stop'||st==='ovf')c+=' '+st;
+    if(st!=='done')c+=' now';
+  }
+  if(fin&&j>f.i)c+=' ign';
+  if(st==='done'&&j===f.i)c+=' stop';
+  return c;
+}
+
+function render(){
+  const f=F[k],n=S.length;
+  $('ts').innerHTML=[...S,undefined].map((c,j)=>`<div class="t ${cls(f,j)}${j===n?' end':''}"><b>${esc(ch(c))}</b><span>${j}</span></div>`).join('');
+  const over=f.st==='ovf';
+  $('mfill').style.width=Math.min(100,f.res/LIM*80)+'%';
+  $('mfill').classList.toggle('over',over);
+  $('mval').textContent=`result = ${f.res.toLocaleString('en-US')}`;
+  $('msg').innerHTML=say(f);
+  const c=S[f.i];
+  const st=[['i',f.i],['s[i]',`'${ch(c)}'`],['sign',f.sign],['result',f.res]];
+  $('stats').innerHTML=st.map(([l,v])=>`<div><b>${esc(v)}</b><span class="mono">${l}</span></div>`).join('');
+  for(const d of $('src').children){const ln=+d.dataset.n;d.classList.toggle('on',ln===f.line||ln===f.chk);}
+  $('prog').textContent=`step ${k+1} / ${F.length}`;
+  $('prev').disabled=k===0;$('next').disabled=k===F.length-1;
+  if(k===F.length-1)stop();
+}
+
+function load(s,toEnd){stop();S=s;F=build(s);k=toEnd?F.length-1:0;render();}
+function stop(){if(timer){clearInterval(timer);timer=null;$('play').textContent='Play';}}
+function go(d){k=Math.max(0,Math.min(F.length-1,k+d));render();}
+
+$('src').innerHTML=SRC.map(([n,t])=>`<div data-n="${n}"><i>${n}</i>${esc(t)}</div>`).join('');
+$('full').textContent=FULL;
+$('presets').innerHTML=PRESETS.map((p,j)=>`<button type="button" data-j="${j}">${esc(JSON.stringify(p))}</button>`).join('');
+$('ec').innerHTML=`<thead><tr><th>Input</th><th>Result</th><th>Why</th></tr></thead><tbody>${
+  EDGES.map(([s,w],j)=>`<tr data-j="${j}" style="cursor:pointer"><td>${esc(JSON.stringify(s))}</td><td>${answer(s)}</td><td>${esc(w)}</td></tr>`).join('')}</tbody>`;
+
+const use=s=>{$('s').value=s;load(s);$('lab').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});};
+$('f').addEventListener('submit',e=>{e.preventDefault();load($('s').value);});
+$('s').addEventListener('input',()=>load($('s').value));
+$('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=PRESETS[+b.dataset.j];$('s').value=s;load(s);});
+$('ec').addEventListener('click',e=>{const r=e.target.closest('tr[data-j]');if(r)use(EDGES[+r.dataset.j][0]);});
+$('prev').addEventListener('click',()=>{stop();go(-1);});
+$('next').addEventListener('click',()=>{stop();go(1);});
+$('reset').addEventListener('click',()=>load(S));
+$('play').addEventListener('click',()=>{
+  if(timer){stop();return;}
+  if(k===F.length-1)k=0;
+  $('play').textContent='Pause';
+  timer=setInterval(()=>go(1),700);
+});
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  if(e.key==='ArrowRight'){stop();go(1);}
+  if(e.key==='ArrowLeft'){stop();go(-1);}
+});
+$('copy').addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText(FULL);$('copy').textContent='Copied';}
+  catch{$('copy').textContent='Copy failed, select the text';}
+  setTimeout(()=>{$('copy').textContent='Copy';},1800);
+});
+
+load($('s').value,true);
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#s').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
