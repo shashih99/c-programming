@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Integer to Roman</title>
+<meta name="claude:search" content="An interactive explainer of the integer to Roman problem (LeetCode 12), solved in C with a greedy walk over a 13-entry value table that includes the six subtractive pairs. Type a number and step through each subtraction as symbols are appended to the output, while the matching line of C code lights up. Black and white with a mint field, plus a diagram of why the subtractive pairs belong in the table, a digit-by-digit pattern chart, the output length bound and references.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#0a0a0a,#eafff1);--mint:light-dark(#b8f5d0,#0f2a1c);--mintInk:light-dark(#0a0a0a,#b8f5d0);--soft:light-dark(#5a5a5a,#9fbfaa);--line:light-dark(#0a0a0a,#b8f5d0);--fill:light-dark(#0a0a0a,#b8f5d0);--fillInk:light-dark(#fff,#000);--codeBg:light-dark(#f4f4f4,#0b0b0b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,52px)}
+h2{font-size:clamp(24px,3.2vw,34px);margin-top:0}
+h3{font-size:19px;line-height:1.25}
+p{margin:0 0 1em;max-width:68ch}
+code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+code{overflow-wrap:anywhere;font-size:.92em}
+pre,.scroll{overflow-x:auto}
+a{color:inherit;text-underline-offset:3px}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{padding-bottom:20px}
+header p{color:var(--soft);font-size:17px}
+nav.scroll{display:flex;gap:18px;white-space:nowrap;padding:10px 0 0;font-size:15px}
+nav.scroll a{flex:none}
+
+#lab{background:var(--mint);color:var(--mintInk)}
+.lab{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:900px){.lab{grid-template-columns:minmax(0,1fr)}}
+form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:18px}
+label{font-weight:600}
+input{font:16px "JetBrains Mono",monospace;padding:10px 12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;width:7em;min-height:44px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.pri{background:var(--fill);color:var(--fillInk)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--line);outline-offset:3px}
+button:disabled{opacity:.4;cursor:default}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:-8px 0 18px}
+.presets button{min-height:36px;font:14px "JetBrains Mono",monospace;padding:0 10px;border-width:1px}
+
+.table{display:flex;gap:5px;padding:6px 4px 10px;width:max-content}
+.v{width:52px;border:2px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);text-align:center;padding:6px 0 4px;position:relative}
+.v b{display:block;font:600 17px "JetBrains Mono",monospace}
+.v span{display:block;font:12px "JetBrains Mono",monospace;opacity:.7}
+.v em{position:absolute;top:-10px;right:-8px;min-width:22px;height:22px;border-radius:11px;background:var(--fill);color:var(--fillInk);font:600 12px/22px "JetBrains Mono",monospace;font-style:normal;padding:0 5px}
+.v.pair{border-style:dashed}
+.v.past{opacity:.35}
+.v.now{outline:4px solid var(--line);outline-offset:3px}
+.v.hit{background:var(--fill);color:var(--fillInk)}
+.tl{font:600 14px Inter,sans-serif;margin:14px 0 2px}
+.num{font:700 clamp(34px,5vw,54px) "Space Grotesk",sans-serif;line-height:1;margin:4px 0}
+.num small{font:14px Inter,sans-serif;opacity:.75;margin-left:10px}
+.tape{display:flex;gap:4px;padding:4px 4px 8px}
+.t{flex:0 0 30px;text-align:center}
+.t b{display:grid;place-items:center;height:36px;border:2px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:600 16px "JetBrains Mono",monospace}
+.t.done b{background:var(--fill);color:var(--fillInk)}
+.t.now b{outline:3px solid var(--line);outline-offset:2px}
+.t.empty b{border-style:dashed;opacity:.4}
+.t span{display:block;font:11px "JetBrains Mono",monospace;opacity:.7;margin-top:3px}
+.msg{font-size:18px;line-height:1.45;min-height:3.2em;margin:14px 0 16px;max-width:none}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.prog{font:14px "JetBrains Mono",monospace;margin-left:auto}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:22px}
+.stats div{border-top:2px solid var(--line);padding-top:6px}
+.stats b{display:block;font:700 clamp(20px,3vw,28px) "Space Grotesk",sans-serif;overflow-wrap:anywhere}
+.stats span{font-size:13px}
+.legend{font-size:14px;margin-top:14px;opacity:.85}
+.code{background:var(--codeBg);color:var(--ink);border-radius:10px;padding:12px 0;font-size:13.5px;line-height:1.6}
+.code div{padding:0 14px;white-space:pre}
+.code div i{display:inline-block;width:2.6em;font-style:normal;opacity:.45;user-select:none}
+.code div.on{background:#b8f5d0;color:#0a0a0a}
+.code div.on i{opacity:.8}
+
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:clamp(20px,3vw,40px)}
+figure{margin:0}
+figure svg{width:100%;height:auto;display:block}
+figcaption{font-size:14px;color:var(--soft);margin-top:8px}
+.big{font:700 clamp(22px,3vw,34px) "JetBrains Mono",monospace;background:var(--mint);color:var(--mintInk);padding:14px 18px;border-radius:10px;margin:0 0 14px;overflow-x:auto}
+table.dg{border-collapse:collapse;font:14px "JetBrains Mono",monospace;width:100%}
+table.dg th,table.dg td{border:1px solid var(--line);padding:6px 8px;text-align:center;white-space:nowrap}
+table.dg th{font-family:Inter,sans-serif;font-weight:600}
+table.dg td.sub{background:var(--mint);color:var(--mintInk);font-weight:600}
+.cx{display:grid;gap:14px;margin-top:10px}
+.row{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr);gap:12px;align-items:center}
+.bar{height:30px;background:var(--fill);color:var(--fillInk);border-radius:6px;display:flex;align-items:center;padding:0 10px;font:600 14px "JetBrains Mono",monospace;white-space:nowrap;min-width:max-content}
+.bar.us{background:#b8f5d0;color:#0a0a0a;outline:2px solid var(--line)}
+.row small{display:block;font-size:13px;color:var(--soft)}
+.copyrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+pre.full{background:var(--codeBg);padding:16px;border-radius:10px;font-size:14px;line-height:1.55;margin:0}
+ol.refs{padding-left:1.3em;max-width:75ch}
+ol.refs li{margin-bottom:12px}
+.muted{color:var(--soft);font-size:14px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="band"><div class="wrap">
+<h1>Integer to Roman</h1>
+<p>LeetCode #12, solved in C <b>greedily</b>. Put the six subtractive pairs (CM, CD, XC, XL, IX, IV) into the value table next to the seven basic symbols, then keep taking the largest value that still fits. No special cases. O(1) time and space, because the input stops at 3999.</p>
+<nav class="scroll" aria-label="Sections"><a href="#lab">Step through it</a><a href="#pairs">Why the pairs</a><a href="#digits">Digit by digit</a><a href="#length">Output length</a><a href="#cost">Approaches</a><a href="#code">Code</a><a href="#refs">References</a></nav>
+</div></header>
+
+<section id="lab" class="band"><div class="wrap lab">
+<div>
+<form id="f">
+<label for="n">num</label>
+<input id="n" type="number" min="1" max="3999" value="1994" aria-describedby="hint">
+<button class="pri" type="submit">Run</button>
+</form>
+<div class="presets" id="presets" aria-label="Examples"></div>
+<p class="tl">Value table (<code>values[i]</code> / <code>symbols[i]</code>)</p>
+<div class="scroll"><div class="table" id="table" aria-label="Value table"></div></div>
+<p class="tl">Remaining <code>num</code></p>
+<p class="num" id="rem"></p>
+<p class="tl">Output <code>result</code></p>
+<div class="scroll"><div class="tape" id="tout"></div></div>
+<p class="msg" id="msg" aria-live="polite"></p>
+<div class="ctl">
+<button id="prev" type="button" aria-label="Previous step">← Back</button>
+<button id="next" type="button" class="pri" aria-label="Next step">Next →</button>
+<button id="play" type="button">Play</button>
+<button id="reset" type="button">Restart</button>
+<span class="prog" id="prog"></span>
+</div>
+<div class="stats" id="stats"></div>
+<p class="legend" id="hint">Dashed entries are the subtractive pairs. Ringed: the entry the loop is on (<code>i</code>). Filled: it was just taken. Badges count how many times each entry was used. Arrow keys also step.</p>
+</div>
+<div>
+<h3>The C code, line by line</h3>
+<div class="code scroll" id="src" role="region" aria-label="C source with the current line highlighted"></div>
+</div>
+</div></section>
+
+<section id="pairs" class="band"><div class="wrap grid2">
+<div>
+<h2>Why the pairs go in the table</h2>
+<p>With only the seven basic symbols, greedy writes 4 as <code>IIII</code> and 900 as <code>DCCCC</code>. Those are not valid: a symbol may repeat at most three times, and 4, 9, 40, 90, 400 and 900 must use the subtractive form.</p>
+<p>Adding the six pairs as their own entries fixes this. Each pair sits between the two basic values it falls between, so greedy reaches it before it can start repeating the smaller symbol:</p>
+<p class="big">… 1000 · 900 · 500 · 400 · 100 …</p>
+<p>For 900, greedy skips 1000, then takes <code>CM</code> and is done. It never gets to D or C.</p>
+</div>
+<figure>
+<svg viewBox="0 0 360 220" role="img" aria-label="For num equals 49, greedy with basic symbols only gives XXXXVIIII, nine characters and invalid; with the pairs it gives XLIX, four characters">
+<g font-family="Inter,sans-serif" font-size="13" fill="currentColor">
+<text x="0" y="22">7 symbols only</text>
+<text x="0" y="132">13 entries (with pairs)</text>
+</g>
+<g font-family="JetBrains Mono,monospace" text-anchor="middle" id="pairfig"></g>
+<g font-family="Inter,sans-serif" font-size="13" fill="currentColor">
+<text x="0" y="100">9 chars · invalid (X and I repeat 4 times)</text>
+<text x="0" y="210">4 chars · XL = 40, IX = 9</text>
+</g>
+</svg>
+<figcaption>num = 49. Without pairs: 10+10+10+10+5+1+1+1+1. With pairs: 40 + 9.</figcaption>
+</figure>
+</div></section>
+
+<section id="digits" class="band"><div class="wrap">
+<h2>It works one decimal digit at a time</h2>
+<p>Each decimal place has its own three symbols: one, five and ten (I V X for ones, X L C for tens, C D M for hundreds). Every digit 0–9 maps to the same pattern of those three. Greedy finishes one place before moving on, because no entry for a smaller place is ever larger than an entry for a bigger one. So the answer is just the four digit patterns joined together.</p>
+<div class="scroll"><table class="dg" id="dg"></table></div>
+<p class="muted" style="margin-top:10px">Highlighted cells are the subtractive forms, which are exactly the six pairs in the table. Thousands stop at 3 because the input stops at 3999.</p>
+</div></section>
+
+<section id="length" class="band"><div class="wrap grid2">
+<div>
+<h2>16 bytes is always enough</h2>
+<p>The longest pattern for one digit is 8 (<code>VIII</code>, four symbols). The longest output picks the longest pattern in every place: 3 thousands, then 8 hundreds, 8 tens and 8 ones.</p>
+<p class="big">3888 = MMMDCCCLXXXVIII</p>
+<p>That is 3 + 4 + 4 + 4 = 15 characters, plus one for <code>'\0'</code>. The code allocates 16 bytes once and never needs to grow the buffer.</p>
+</div>
+<div>
+<h2>Why O(1)</h2>
+<p>The outer loop runs at most 13 times, and the inner <code>while</code> adds at most 15 symbols in total. Both limits are fixed because <code>num ≤ 3999</code>. For a general n, the time would grow with the number of decimal digits and the count of <code>M</code>s.</p>
+<p>The loop also stops early once <code>num</code> reaches 0 (<code>&amp;&amp; num &gt; 0</code>), so 1000 checks only one entry.</p>
+</div>
+</div></section>
+
+<section id="cost" class="band"><div class="wrap">
+<h2>Three ways to write it</h2>
+<p>All three are O(1) for this input range. They differ in the size of the lookup data and in how much logic they need.</p>
+<div class="cx" id="cx"></div>
+<p class="muted" style="margin-top:14px">The digit table uses <code>num / 1000</code>, <code>num / 100 % 10</code>, <code>num / 10 % 10</code> and <code>num % 10</code> to index four arrays of patterns (4 + 10 + 10 + 10 strings). Building each digit from rules with if/else needs no table but has the most branches.</p>
+</div></section>
+
+<section id="code" class="band"><div class="wrap">
+<div class="copyrow"><h2 style="margin:0">The solution</h2><button id="copy" type="button">Copy</button></div>
+<pre class="full" id="full"></pre>
+<p class="muted" style="margin-top:10px">From <code>string/integer_to_roman/integer_to_roman.c</code>. The caller frees the returned string, as LeetCode's C template expects.</p>
+</div></section>
+
+<section id="refs" class="band"><div class="wrap">
+<h2>References</h2>
+<ol class="refs">
+<li><a href="https://leetcode.com/problems/integer-to-roman/">LeetCode 12: Integer to Roman</a>. The problem statement, including the rule that only I, X, C and M may repeat, at most three times.</li>
+<li><a href="https://leetcode.com/problems/roman-to-integer/">LeetCode 13: Roman to Integer</a>. The reverse direction; solved in <a href="../roman_to_integer/roman_to_integer.c"><code>string/roman_to_integer</code></a>.</li>
+<li><a href="https://en.wikipedia.org/wiki/Roman_numerals">Wikipedia: Roman numerals</a>. The standard form used here, and its history (the subtractive form was not always used).</li>
+</ol>
+</div></section>
+
+<script>
+{
+const SRC=[
+[18,'char *intToRoman(int num) {'],
+[19,'    static const int values[] = {1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1};'],
+[20,'    static const char *symbols[] = {"M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I"};'],
+[21,''],
+[22,'    char *result = malloc(16);'],
+[23,'    if (result == NULL) {'],
+[24,'        return NULL;'],
+[25,'    }'],
+[26,''],
+[27,'    int pos = 0;'],
+[28,'    for (int i = 0; i < 13 && num > 0; i++) {'],
+[29,'        while (num >= values[i]) {'],
+[30,'            num -= values[i];'],
+[31,'            for (const char *p = symbols[i]; *p; p++) {'],
+[32,'                result[pos++] = *p;'],
+[33,'            }'],
+[34,'        }'],
+[35,'    }'],
+[36,"    result[pos] = '\\0';"],
+[37,''],
+[38,'    return result;'],
+[39,'}']];
+const FULL=`#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+`+SRC.map(r=>r[1]).join('\n');
+const V=[1000,900,500,400,100,90,50,40,10,9,5,4,1];
+const S=['M','CM','D','CD','C','XC','L','XL','X','IX','V','IV','I'];
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const PRESETS=[3749,58,1994,4,900,3888,3999];
+let N=0,F=[],k=0,timer=null,ans='';
+
+function build(num){
+  const out=[];let pos=0;const cnt=Array(13).fill(0);
+  out.push({st:'init',line:27,num,pos,i:-1,cnt:[...cnt]});
+  let i=0;
+  for(;i<13&&num>0;i++){
+    while(num>=V[i]){
+      const before=num;num-=V[i];cnt[i]++;pos+=S[i].length;
+      out.push({st:'take',line:30,num,before,pos,i,cnt:[...cnt]});
+    }
+    out.push({st:'skip',line:29,num,pos,i,cnt:[...cnt]});
+  }
+  out.push({st:'done',line:36,num,pos,i,cnt:[...cnt]});
+  return out;
+}
+
+function say(f){
+  switch(f.st){
+    case 'init':return `num = ${N}. Start at the largest entry, 1000 (M), with an empty result.`;
+    case 'take':return `${f.before} ≥ ${V[f.i]}, so take <code>${S[f.i]}</code>: num = ${f.before} − ${V[f.i]} = ${f.num}. Append ${S[f.i].length===2?'two characters':'one character'}.`;
+    case 'skip':return f.num===0?`num is 0, so the <code>while</code> fails and the <code>for</code> condition <code>num &gt; 0</code> ends the loop early.`:`${f.num} &lt; ${V[f.i]} (${S[f.i]}), so the <code>while</code> stops. Move on to ${f.i<12?V[f.i+1]+' ('+S[f.i+1]+')':'the end'}.`;
+    case 'done':return `Done after checking ${f.i} of 13 entries: terminate with '\\0'. The answer is <code>"${esc(ans)}"</code> (${ans.length} chars).`;
+  }
+}
+
+function render(){
+  const f=F[k],cur=f.st==='done'?-1:f.i;
+  $('table').innerHTML=V.map((v,i)=>`<div class="v${S[i].length===2?' pair':''}${cur>=0&&i<cur?' past':''}${i===cur?' now':''}${i===cur&&f.st==='take'?' hit':''}">${f.cnt[i]?`<em>${f.cnt[i]}</em>`:''}<b>${S[i]}</b><span>${v}</span></div>`).join('');
+  $('rem').innerHTML=`${f.num}<small>of ${N}</small>`;
+  const added=f.st==='take'?S[f.i].length:0;
+  $('tout').innerHTML=[...ans].map((c,p)=>`<div class="t${p<f.pos?' done':' empty'}${p>=f.pos-added&&p<f.pos?' now':''}"><b>${p<f.pos?esc(c):''}</b><span>${p}</span></div>`).join('');
+  $('msg').innerHTML=say(f);
+  const st=[['i',cur>=0?cur:'–'],['values[i]',cur>=0?V[cur]:'–'],['symbols[i]',cur>=0?S[cur]:'–'],['num',f.num],['pos',f.pos]];
+  $('stats').innerHTML=st.map(([a,b])=>`<div><b>${b}</b><span class="mono">${a}</span></div>`).join('');
+  for(const d of $('src').children)d.classList.toggle('on',+d.dataset.n===f.line);
+  $('prog').textContent=`step ${k+1} / ${F.length}`;
+  $('prev').disabled=k===0;$('next').disabled=k===F.length-1;
+  if(k===F.length-1)stop();
+}
+
+function roman(n){let r='';for(let i=0;i<13;i++)while(n>=V[i]){n-=V[i];r+=S[i];}return r;}
+function load(num){stop();N=num;ans=roman(num);F=build(num);k=0;render();}
+function stop(){if(timer){clearInterval(timer);timer=null;$('play').textContent='Play';}}
+function go(d){k=Math.max(0,Math.min(F.length-1,k+d));render();}
+
+$('src').innerHTML=SRC.map(([n,t])=>`<div data-n="${n}"><i>${n}</i>${esc(t)}</div>`).join('');
+$('full').textContent=FULL;
+$('presets').innerHTML=PRESETS.map(p=>`<button type="button" data-p="${p}">${p}</button>`).join('');
+
+// Pair diagram: 49 two ways
+{
+  const tiles=(str,y,filled)=>[...str].map((c,i)=>{const x=i*38;return `<rect x="${x}" y="${y}" width="32" height="38" rx="6" fill="${filled?'currentColor':'none'}" stroke="currentColor" stroke-width="2"/><text x="${x+16}" y="${y+26}" font-size="18" fill="${filled?'var(--bg)':'currentColor'}">${c}</text>`;}).join('');
+  $('pairfig').innerHTML=tiles('XXXXVIIII',36,false)+tiles('XLIX',146,true);
+}
+
+// Digit pattern table
+{
+  const P=['','I','II','III','IV','V','VI','VII','VIII','IX'];
+  const place=[['Thousands','M','',''],['Hundreds','C','D','M'],['Tens','X','L','C'],['Ones','I','V','X']];
+  const head='<tr><th>Place</th>'+[...Array(10).keys()].map(d=>`<th>${d}</th>`).join('')+'</tr>';
+  const rows=place.map(([nm,o,f,t],pi)=>'<tr><th>'+nm+'</th>'+P.map((p,d)=>{
+    if(pi===0&&d>3)return '<td></td>';
+    const s=p.replace(/[IVX]/g,c=>({I:o,V:f,X:t}[c]));
+    return `<td${d===4||d===9?' class="sub"':''}>${s||'·'}</td>`;}).join('')+'</tr>').join('');
+  $('dg').innerHTML=head+rows;
+}
+
+const CX=[
+  ['Greedy value table','this solution, 13 entries',13,'13 values + 13 strings','us'],
+  ['Digit pattern table','one array per place',34,'34 strings',''],
+  ['Rules per digit','if/else on 0–3, 4, 5–8, 9',0,'no table, most branches','']];
+const mx=34;
+$('cx').innerHTML=CX.map(([a,b,e,t,c])=>`<div class="row"><div><b>${a}</b><small>${b}</small></div><div class="bar ${c}" style="width:${Math.max(e/mx*100,20)}%">${t}</div></div>`).join('');
+
+$('f').addEventListener('submit',e=>{
+  e.preventDefault();
+  const v=Math.max(1,Math.min(3999,parseInt($('n').value,10)||1));
+  $('n').value=v;load(v);
+});
+$('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('n').value=b.dataset.p;load(+b.dataset.p);});
+$('prev').addEventListener('click',()=>{stop();go(-1);});
+$('next').addEventListener('click',()=>{stop();go(1);});
+$('reset').addEventListener('click',()=>load(N));
+$('play').addEventListener('click',()=>{
+  if(timer){stop();return;}
+  if(k===F.length-1)k=0;
+  $('play').textContent='Pause';
+  timer=setInterval(()=>go(1),800);
+});
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  if(e.key==='ArrowRight'){stop();go(1);}
+  if(e.key==='ArrowLeft'){stop();go(-1);}
+});
+$('copy').addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText(FULL);$('copy').textContent='Copied';}
+  catch{$('copy').textContent='Copy failed, select the text';}
+  setTimeout(()=>{$('copy').textContent='Copy';},1800);
+});
+
+load(1994);
+k=3;render();
+}
+</script>
+</body>
+</html>
