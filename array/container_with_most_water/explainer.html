@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Container with most water</title>
+<meta name="claude:search" content="An interactive explainer of the container with most water problem, LeetCode 11, solved in C with two pointers from the ends: measure the pair, keep the best, move the shorter line inward. Type any heights and step through the run while the matching line of C lights up, the water between the pointers is drawn, and a grid of all pairs shows which were measured and which were ruled out. Black and white with a mint field, plus the proof, edge cases, approaches compared and references.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#0a0a0a,#eafff1);--mint:light-dark(#b8f5d0,#0f2a1c);--mintInk:light-dark(#0a0a0a,#b8f5d0);--soft:light-dark(#5a5a5a,#9fbfaa);--line:light-dark(#0a0a0a,#b8f5d0);--fill:light-dark(#0a0a0a,#b8f5d0);--fillInk:light-dark(#fff,#000);--codeBg:light-dark(#f4f4f4,#0b0b0b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,52px)}
+h2{font-size:clamp(24px,3.2vw,34px);margin-top:0}
+h3{font-size:19px;line-height:1.25}
+p{margin:0 0 1em;max-width:68ch}
+code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+code{overflow-wrap:anywhere;font-size:.92em}
+pre,.scroll{overflow-x:auto}
+a{color:inherit;text-underline-offset:3px}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{padding-bottom:20px}
+header p{color:var(--soft);font-size:17px}
+nav.scroll{display:flex;gap:18px;white-space:nowrap;padding:10px 0 0;font-size:15px}
+nav.scroll a{flex:none}
+
+#lab{background:var(--mint);color:var(--mintInk)}
+.lab{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:900px){.lab{grid-template-columns:minmax(0,1fr)}}
+form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:18px}
+label{font-weight:600}
+input{font:16px "JetBrains Mono",monospace;padding:10px 12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;width:min(100%,240px);min-height:44px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.pri{background:var(--fill);color:var(--fillInk)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--line);outline-offset:3px}
+button:disabled{opacity:.4;cursor:default}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:-8px 0 18px}
+.presets button{min-height:36px;font:14px "JetBrains Mono",monospace;padding:0 10px;border-width:1px}
+.err{font-size:14px;font-weight:600;margin:-8px 0 14px;min-height:0}
+
+.msg{font-size:18px;line-height:1.45;min-height:3.2em;margin:16px 0 16px;max-width:none}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.prog{font:14px "JetBrains Mono",monospace;margin-left:auto}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:22px}
+.stats div{border-top:2px solid var(--line);padding-top:6px}
+.stats b{display:block;font:700 clamp(18px,2.4vw,26px) "Space Grotesk",sans-serif;overflow-wrap:anywhere}
+.stats span{font-size:13px}
+.legend{font-size:14px;margin-top:14px;opacity:.85}
+.code{background:var(--codeBg);color:var(--ink);border-radius:10px;padding:12px 0;font-size:13.5px;line-height:1.6}
+.code div{padding:0 14px;white-space:pre}
+.code div i{display:inline-block;width:2.6em;font-style:normal;opacity:.45;user-select:none}
+.code div.on{background:#b8f5d0;color:#0a0a0a}
+.code div.on i{opacity:.8}
+
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:clamp(20px,3vw,40px)}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:clamp(16px,2.4vw,28px)}
+.big{font:700 clamp(20px,2.8vw,32px) "JetBrains Mono",monospace;background:var(--mint);color:var(--mintInk);padding:14px 18px;border-radius:10px;margin:0 0 14px;overflow-x:auto;white-space:pre}
+table.it{border-collapse:collapse;font:15px "JetBrains Mono",monospace;width:100%}
+table.it th,table.it td{text-align:right;padding:8px 12px;border-bottom:1px solid color-mix(in srgb,var(--line) 30%,transparent)}
+table.it th{font:600 13px Inter,sans-serif;border-bottom:2px solid var(--line)}
+table.it td:first-child,table.it th:first-child{text-align:left}
+.card{border-top:3px solid var(--line);padding-top:10px}
+.card.us{background:var(--mint);color:var(--mintInk);border-radius:0 0 10px 10px;padding:10px 14px 4px}
+.card .tag{font:600 12px Inter,sans-serif;text-transform:uppercase;letter-spacing:.06em;opacity:.75}
+.copyrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+pre.full{background:var(--codeBg);padding:16px;border-radius:10px;font-size:14px;line-height:1.55;margin:0}
+ol.refs{padding-left:1.3em;max-width:75ch}
+ol.refs li{margin-bottom:12px}
+.muted{color:var(--soft);font-size:14px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+input#h{width:min(100%,380px)}
+svg.bars{display:block;width:100%;min-width:var(--minw,0);height:auto;color:var(--mintInk)}
+svg.bars .bar{fill:none;stroke:currentColor;stroke-width:2}
+svg.bars .bar.ptr{fill:currentColor}
+svg.bars .bar.drop{stroke-dasharray:4 3;opacity:.3}
+svg.bars .water{fill:url(#hatch);stroke:currentColor;stroke-width:2}
+svg.bars .bestbox{fill:none;stroke:currentColor;stroke-width:2;stroke-dasharray:7 5}
+svg.bars text{font:12px "JetBrains Mono",monospace;fill:currentColor;text-anchor:middle}
+svg.bars text.ptrl{font-weight:600;font-size:13px}
+svg.bars .base{stroke:currentColor;stroke-width:2}
+.mx{display:grid;gap:2px;font:11px "JetBrains Mono",monospace;width:max-content}
+.mx span{width:24px;height:24px;display:grid;place-items:center;border-radius:4px}
+.mx .hd{opacity:.6}
+.mx .c{border:1px solid color-mix(in srgb,var(--line) 35%,transparent)}
+.mx .c.m{background:var(--fill);color:var(--fillInk);border-color:var(--line)}
+.mx .c.x{background:repeating-linear-gradient(45deg,transparent 0 4px,color-mix(in srgb,var(--line) 30%,transparent) 4px 6px);border-color:transparent}
+.mx .c.b{background:var(--mint);color:var(--mintInk);border:2px solid var(--line)}
+.mx .c.now{outline:3px solid var(--line);outline-offset:1px}
+.mxkey{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;margin-top:12px;align-items:center}
+.mxkey i{display:inline-block;width:16px;height:16px;border-radius:3px;vertical-align:-3px;margin-right:6px;border:1px solid var(--line)}
+.mxkey i.m{background:var(--fill)}
+.mxkey i.x{background:repeating-linear-gradient(45deg,transparent 0 3px,color-mix(in srgb,var(--line) 40%,transparent) 3px 5px);border-color:transparent}
+.mxkey i.b{background:var(--mint);border-width:2px}
+table.ec{border-collapse:collapse;width:100%;font-size:15px}
+table.ec th,table.ec td{text-align:left;padding:8px 12px;border-bottom:1px solid color-mix(in srgb,var(--line) 30%,transparent);vertical-align:top}
+table.ec th{font:600 13px Inter,sans-serif;border-bottom:2px solid var(--line)}
+table.ec td:nth-child(-n+2){font-family:"JetBrains Mono",monospace;white-space:nowrap}
+.stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal!important}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-family:Inter,sans-serif}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band"><div class="wrap">
+<h1>Container with most water</h1>
+<p>LeetCode #11, solved in C with <b>two pointers that start at the ends</b>: measure the water between them, keep the best, then <b>move the shorter line inward</b>. Each step rules out one line for good, so the run takes n − 1 steps. O(n) time, O(1) space.</p>
+<nav class="scroll" aria-label="Sections"><a href="#lab">Step through it</a><a href="#pairs">Every pair, accounted for</a><a href="#why">Why the shorter line</a><a href="#edges">Edge cases</a><a href="#ways">Approaches</a><a href="#code">Code</a><a href="#refs">References</a></nav>
+</div></header>
+
+<section id="lab" class="band"><div class="wrap lab">
+<div>
+<form id="f">
+<label for="h">height</label>
+<input id="h" value="1, 8, 6, 2, 5, 4, 8, 3, 7" autocomplete="off" spellcheck="false" aria-describedby="hint">
+<button class="pri" type="submit">Run</button>
+</form>
+<p class="err" id="err" role="alert"></p>
+<div class="presets" id="presets" aria-label="Examples"></div>
+<div class="scroll"><svg class="bars" id="bars" role="img" aria-label="Bar chart of the heights with the water between the two pointers"></svg></div>
+<p class="msg" id="msg" aria-live="polite"></p>
+<div class="ctl">
+<button id="prev" type="button" aria-label="Previous step">← Back</button>
+<button id="next" type="button" class="pri" aria-label="Next step">Next →</button>
+<button id="play" type="button">Play</button>
+<button id="reset" type="button">Restart</button>
+<span class="prog" id="prog"></span>
+</div>
+<div class="stats" id="stats"></div>
+<p class="legend" id="hint">Filled bars: the lines at <code>left</code> and <code>right</code>. Outlined: still in play. Dashed and faded: dropped. Hatched: the water the current pair holds. Dashed box: the best container so far. Enter 2 to 20 heights from 0 to 10000, separated by commas or spaces. The run updates as you type; arrow keys also step.</p>
+</div>
+<div>
+<h3>The C code, line by line</h3>
+<div class="code scroll" id="src" role="region" aria-label="C source with the current line highlighted"></div>
+</div>
+</div></section>
+
+<section id="pairs" class="band"><div class="wrap">
+<h2>Every pair, accounted for</h2>
+<p>There are n(n − 1)/2 pairs <code>(i, j)</code> with <code>i &lt; j</code>. The brute force measures all of them. Two pointers measure only n − 1, and each time a pointer moves, a whole row or column of the grid below is ruled out without being measured. The grid follows the step you are on in the lab above.</p>
+<div class="grid2">
+<div class="scroll"><div class="mx" id="mx" role="img" aria-label="Grid of all pairs: rows are the left line, columns the right line"></div>
+<div class="mxkey"><span><i class="m"></i>measured</span><span><i class="b"></i>best</span><span><i class="x"></i>ruled out</span><span><i></i>not reached yet</span></div></div>
+<div>
+<p>Rows are the left line <code>i</code>, columns the right line <code>j</code>. The run starts in the top-right corner, the widest pair <code>(0, n−1)</code>.</p>
+<p><b>Moving <code>left</code> forward</b> crosses out the rest of row <code>left</code>: the pairs <code>(left, j)</code> for every <code>j &lt; right</code>.</p>
+<p><b>Moving <code>right</code> back</b> crosses out the rest of column <code>right</code>: the pairs <code>(i, right)</code> for every <code>i &gt; left</code>.</p>
+<p id="mxsum" class="muted"></p>
+</div>
+</div>
+</div></section>
+
+<section id="why" class="band"><div class="wrap">
+<h2>Why moving the shorter line is safe</h2>
+<p>The water a pair holds is the width times the <em>shorter</em> of its two lines:</p>
+<p class="big">area(i, j) = (j − i) · min(height[i], height[j])</p>
+<div class="grid2">
+<div>
+<h3>Drop the shorter line</h3>
+<p>Say <code>height[left] ≤ height[right]</code>. Any other pair that keeps <code>left</code> uses some <code>right' &lt; right</code>. That pair is <b>narrower</b>, and its height <code>min(height[left], height[right'])</code> is <b>at most <code>height[left]</code></b>, the height we just used. Narrower and no taller means less water, so none of those pairs can beat the area just measured. <code>left</code> is done.</p>
+</div>
+<div>
+<h3>Not the taller one</h3>
+<p>Moving <code>right</code> instead would shrink the width, while the height stays capped by <code>height[left]</code>, so the next pair could only be worse, and the pairs we skipped might have held the answer. Only by dropping the short line can a taller limit come along.</p>
+<p><b>On a tie</b> either move is correct: both lines are the shorter one, so the same argument rules out the rest of both. The code moves <code>right</code>.</p>
+</div>
+</div>
+<p class="muted">The proof never needs the answer to be found "in order". It only needs every pair to be measured or ruled out by a pair at least as good, which the grid above shows happening step by step.</p>
+</div></section>
+
+<section id="edges" class="band"><div class="wrap">
+<h2>Edge cases</h2>
+<p>Each result below is computed on this page by the same logic as the C function; click a row to step through it.</p>
+<div class="scroll"><table class="ec stack" id="ec"></table></div>
+<p class="muted" style="margin-top:14px">Overflow is not a concern: the largest possible area is (10<sup>5</sup> − 1) · 10<sup>4</sup> = 999,990,000, below <code>INT_MAX</code> = 2,147,483,647. The C test suite checks that case.</p>
+</div></section>
+
+<section id="ways" class="band"><div class="wrap">
+<h2>Three ways to write it</h2>
+<div class="grid3">
+<div class="card">
+<p class="tag">O(n²)</p>
+<h3>Brute force</h3>
+<p>Two nested loops over every pair. Correct and simple, but n = 10<sup>5</sup> gives about 5 · 10<sup>9</sup> pairs, which exceeds the time limit.</p>
+</div>
+<div class="card us">
+<p class="tag">This solution, O(n)</p>
+<h3>Two pointers</h3>
+<p>Start at both ends, measure, move the shorter line. One loop, three <code>int</code>s, n − 1 iterations.</p>
+</div>
+<div class="card">
+<p class="tag">O(n), fewer multiplies</p>
+<h3>Two pointers that skip</h3>
+<p>After measuring, move the shorter pointer past every line no taller than the current height <code>h</code>: those pairs are narrower and no taller, so they cannot win. Same bound, fewer areas computed on inputs with many short lines.</p>
+</div>
+</div>
+</div></section>
+
+<section id="code" class="band"><div class="wrap">
+<div class="copyrow"><h2 style="margin:0">The solution</h2><button id="copy" type="button">Copy</button></div>
+<pre class="full" id="full"></pre>
+<p class="muted" style="margin-top:10px">From <code>array/container_with_most_water/container_with_most_water.c</code>. Paste the function into LeetCode as is.</p>
+</div></section>
+
+<section id="refs" class="band"><div class="wrap">
+<h2>References</h2>
+<ol class="refs">
+<li><a href="https://leetcode.com/problems/container-with-most-water/">LeetCode 11: Container With Most Water</a>. The problem and its constraints.</li>
+<li><a href="https://leetcode.com/problems/trapping-rain-water/">LeetCode 42: Trapping Rain Water</a>. A harder cousin: water sits on top of every bar, and two pointers again move the shorter side.</li>
+<li><a href="https://en.wikipedia.org/wiki/Two-pointer_technique">Two-pointer technique</a>. The general pattern of two indices closing in on a sorted or structured array.</li>
+<li><a href="https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/">LeetCode 167: Two Sum II</a>. On a sorted array, the same end-pointer idea finds a pair with a given sum.</li>
+</ol>
+</div></section>
+
+<script>
+{
+const SRC=[
+[11,'int maxArea(int *height, int heightSize) {'],
+[12,'    int left = 0;'],
+[13,'    int right = heightSize - 1;'],
+[14,'    int best = 0;'],
+[15,''],
+[16,'    while (left < right) {'],
+[17,'        int width = right - left;'],
+[18,'        int h = height[left] < height[right] ? height[left] : height[right];'],
+[19,'        int area = width * h; // at most 99999 * 10000, fits in an int'],
+[20,''],
+[21,'        if (area > best)'],
+[22,'            best = area;'],
+[23,''],
+[24,'        // Drop the shorter line: no pair that keeps it can beat this area.'],
+[25,'        if (height[left] < height[right])'],
+[26,'            left++;'],
+[27,'        else'],
+[28,'            right--;'],
+[29,'    }'],
+[30,''],
+[31,'    return best;'],
+[32,'}']];
+const FULL=SRC.map(r=>r[1]).join('\n');
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const fmt=n=>n.toLocaleString('en-US');
+const PRESETS=['1,8,6,2,5,4,8,3,7','1,1','4,3,2,1,4','2,3,4,5,18,17,6','1,2,3,4,5,6','5,5,5,5,5','1,0,0,0,0,0,0,2,2'];
+const EDGES=[
+['1,1','Smallest input: one pair, width 1.'],
+['0,5','A zero-height line holds no water, whatever the other line is.'],
+['1,8,6,2,5,4,8,3,7','The LeetCode example: the two 8s are not the answer, lines 1 and 8 (heights 8 and 7) are.'],
+['4,3,2,1,4','The widest pair wins at once; every later pair is lower and narrower.'],
+['2,3,4,5,18,17,6','The two tallest lines win though they are neighbours: width 1, height 17.'],
+['1,2,3,4,5,6','Rising heights: left moves every time.'],
+['5,5,5,5,5','All ties: the first pair is already the widest at full height.'],
+['1,0,0,0,0,0,0,2,2','Width beats height: 8 · 1 = 8 is better than 1 · 2.']];
+const MAXN=20,MAXH=10000;
+let H=[],F=[],PAIRS=[],k=0,timer=null;
+
+function parse(t){
+  const p=t.split(/[\s,\[\]]+/).filter(Boolean);
+  if(p.length<2)return 'Enter at least 2 heights.';
+  if(p.length>MAXN)return `At most ${MAXN} heights here, so the bars stay readable.`;
+  const v=p.map(Number);
+  if(v.some(x=>!Number.isInteger(x)||x<0||x>MAXH))return `Each height must be a whole number from 0 to ${MAXH}.`;
+  return v;
+}
+
+function build(h){
+  const out=[],pairs=[],n=h.length;let l=0,r=n-1,best=0,bl=-1,br=-1;
+  const P=o=>out.push({l,r,best,bl,br,mc:pairs.length,...o});
+  P({st:'init',line:14});
+  while(l<r){
+    const w=r-l,m=Math.min(h[l],h[r]),a=w*m;
+    pairs.push([l,r,a]);
+    P({st:'measure',line:19,w,m,a});
+    if(a>best){best=a;bl=l;br=r;P({st:'best',line:22,w,m,a});}
+    else P({st:'nobest',line:21,w,m,a});
+    if(h[l]<h[r]){const d=l;l++;P({st:'moveL',line:26,d});}
+    else{const d=r;r--;P({st:'moveR',line:28,d,tie:h[l]===h[r+1]});}
+  }
+  P({st:'done',line:31});
+  return {out,pairs};
+}
+const answer=h=>build(h).out.at(-1).best;
+
+function say(f){
+  const L=f.l,R=f.r;
+  switch(f.st){
+    case 'init':return `left = 0, right = ${R}, best = 0. Start with the widest pair.`;
+    case 'measure':return `width = ${R} − ${L} = ${f.w}, h = min(${H[L]}, ${H[R]}) = ${f.m}, area = ${f.w} · ${f.m} = <b>${fmt(f.a)}</b>.`;
+    case 'best':return f.mc===1?`First pair, so best = <b>${fmt(f.best)}</b>.`:`${fmt(f.a)} beats the old best: best = <b>${fmt(f.best)}</b>.`;
+    case 'nobest':return `${fmt(f.a)} does not beat best = ${fmt(f.best)}. Keep it.`;
+    case 'moveL':return `height[${f.d}] = ${H[f.d]} is shorter than height[${R}] = ${H[R]}. Every pair that keeps line ${f.d} is narrower and no taller, so drop it: left = <b>${L}</b>.`;
+    case 'moveR':return f.tie?`height[${L}] = height[${f.d}] = ${H[L]}: a tie, so either line can go. The code drops the right one: right = <b>${R}</b>.`:`height[${f.d}] = ${H[f.d]} is the shorter line (height[${L}] = ${H[L]}). Drop it: right = <b>${R}</b>.`;
+    case 'done':return `left = right = ${L}, no pairs left. Return best = <b>${fmt(f.best)}</b>, between lines ${f.bl} and ${f.br}.`;
+  }
+}
+
+function drawBars(f){
+  const n=H.length,cw=44,pad=12,top=12,base=196,W=n*cw+pad*2,Hh=262,mx=Math.max(1,...H),s=(base-top)/mx;
+  const cx=j=>pad+j*cw+cw/2,y=v=>base-v*s,fin=f.st==='done';
+  const live=j=>j>=f.l&&j<=f.r&&!fin,ptr=j=>!fin&&(j===f.l||j===f.r);
+  let g=`<defs><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="var(--bg)"/><line x1="0" y1="0" x2="0" y2="7" stroke="currentColor" stroke-width="2.5" opacity=".45"/></pattern></defs>`;
+  const showW=['measure','best','nobest'].includes(f.st);
+  if(showW){const m=Math.min(H[f.l],H[f.r]);g+=`<rect class="water" x="${cx(f.l)}" y="${y(m)}" width="${cx(f.r)-cx(f.l)}" height="${m*s}"/>`;}
+  if(fin&&f.bl>=0){const m=Math.min(H[f.bl],H[f.br]);g+=`<rect class="water" x="${cx(f.bl)}" y="${y(m)}" width="${cx(f.br)-cx(f.bl)}" height="${m*s}"/>`;}
+  else if(f.bl>=0){const m=Math.min(H[f.bl],H[f.br]);g+=`<rect class="bestbox" x="${cx(f.bl)}" y="${y(m)-3}" width="${cx(f.br)-cx(f.bl)}" height="${m*s+3}"/>`;}
+  H.forEach((v,j)=>{
+    const c=ptr(j)?'ptr':(live(j)||fin&&(j===f.bl||j===f.br))?'':'drop';
+    g+=`<rect class="bar ${c}${fin&&(j===f.bl||j===f.br)?' ptr':''}" x="${cx(j)-9}" y="${y(v)}" width="18" height="${Math.max(v*s,0.01)}"/>`;
+    g+=`<text x="${cx(j)}" y="${base+18}">${v}</text><text x="${cx(j)}" y="${base+34}" opacity=".6">${j}</text>`;
+  });
+  g+=`<line class="base" x1="${pad}" x2="${W-pad}" y1="${base}" y2="${base}"/>`;
+  if(!fin){
+    if(f.l===f.r)g+=`<text class="ptrl" x="${cx(f.l)}" y="${base+56}">L R</text>`;
+    else g+=`<text class="ptrl" x="${cx(f.l)}" y="${base+56}">left</text><text class="ptrl" x="${cx(f.r)}" y="${base+56}">right</text>`;
+  }
+  const b=$('bars');b.setAttribute('viewBox',`0 0 ${W} ${Hh}`);b.style.setProperty('--minw',Math.min(W,n*30)+'px');b.innerHTML=g;
+}
+
+function drawGrid(f){
+  const n=H.length,meas=new Map();
+  PAIRS.slice(0,f.mc).forEach(([i,j,a])=>meas.set(i+','+j,a));
+  const cur=['measure','best','nobest'].includes(f.st)?PAIRS[f.mc-1]:null;
+  let g=`<span class="hd"></span>`+H.map((_,j)=>`<span class="hd">${j}</span>`).join('');
+  let ruled=0;
+  for(let i=0;i<n;i++){
+    g+=`<span class="hd">${i}</span>`;
+    for(let j=0;j<n;j++){
+      if(j<=i){g+='<span></span>';continue;}
+      const key=i+','+j;let c='c',t='';
+      if(meas.has(key)){c+=(i===f.bl&&j===f.br)?' b':' m';t=meas.get(key);}
+      else if(i<f.l||j>f.r||f.st==='done'){c+=' x';ruled++;}
+      if(cur&&cur[0]===i&&cur[1]===j)c+=' now';
+      g+=`<span class="${c}" title="(${i}, ${j})${t!==''?' area '+t:''}">${t!==''&&t<1000?t:''}</span>`;
+    }
+  }
+  const mx=$('mx');mx.style.gridTemplateColumns=`repeat(${n+1},24px)`;mx.innerHTML=g;
+  $('mxsum').textContent=`${n*(n-1)/2} pairs in all. So far: ${f.mc} measured, ${ruled} ruled out, ${n*(n-1)/2-f.mc-ruled} not reached.`;
+}
+
+function render(){
+  const f=F[k];
+  drawBars(f);drawGrid(f);
+  $('msg').innerHTML=say(f);
+  const area=f.a!==undefined?fmt(f.a):'–';
+  const st=[['left',f.st==='done'?'–':f.l],['right',f.st==='done'?'–':f.r],['area',area],['best',fmt(f.best)],['pair',f.bl<0?'–':`(${f.bl}, ${f.br})`],['measured',`${f.mc} / ${H.length-1}`]];
+  $('stats').innerHTML=st.map(([l,v])=>`<div><b>${esc(v)}</b><span class="mono">${l}</span></div>`).join('');
+  for(const d of $('src').children)d.classList.toggle('on',+d.dataset.n===f.line);
+  $('prog').textContent=`step ${k+1} / ${F.length}`;
+  $('prev').disabled=k===0;$('next').disabled=k===F.length-1;
+  if(k===F.length-1)stop();
+}
+
+function load(t,toEnd){
+  const v=parse(t);
+  if(typeof v==='string'){$('err').textContent=v;return;}
+  $('err').textContent='';stop();H=v;const b=build(v);F=b.out;PAIRS=b.pairs;k=toEnd?F.length-1:0;render();
+}
+function stop(){if(timer){clearInterval(timer);timer=null;$('play').textContent='Play';}}
+function go(d){k=Math.max(0,Math.min(F.length-1,k+d));render();}
+
+$('src').innerHTML=SRC.map(([n,t])=>`<div data-n="${n}"><i>${n}</i>${esc(t)}</div>`).join('');
+$('full').textContent=FULL;
+$('presets').innerHTML=PRESETS.map((p,j)=>`<button type="button" data-j="${j}">[${esc(p)}]</button>`).join('');
+$('ec').innerHTML=`<thead><tr><th>height</th><th>Result</th><th>Why</th></tr></thead><tbody>${
+  EDGES.map(([s,w],j)=>`<tr data-j="${j}" style="cursor:pointer"><td>[${esc(s)}]</td><td>${answer(s.split(',').map(Number))}</td><td>${esc(w)}</td></tr>`).join('')}</tbody>`;
+
+const use=s=>{$('h').value=s;load(s);$('lab').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});};
+$('f').addEventListener('submit',e=>{e.preventDefault();load($('h').value);});
+$('h').addEventListener('input',()=>load($('h').value));
+$('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=PRESETS[+b.dataset.j];$('h').value=s;load(s);});
+$('ec').addEventListener('click',e=>{const r=e.target.closest('tr[data-j]');if(r)use(EDGES[+r.dataset.j][0]);});
+$('prev').addEventListener('click',()=>{stop();go(-1);});
+$('next').addEventListener('click',()=>{stop();go(1);});
+$('reset').addEventListener('click',()=>{stop();k=0;render();});
+$('play').addEventListener('click',()=>{
+  if(timer){stop();return;}
+  if(k===F.length-1)k=0;
+  $('play').textContent='Pause';
+  timer=setInterval(()=>go(1),800);
+});
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  if(e.key==='ArrowRight'){stop();go(1);}
+  if(e.key==='ArrowLeft'){stop();go(-1);}
+});
+$('copy').addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText(FULL);$('copy').textContent='Copied';}
+  catch{$('copy').textContent='Copy failed, select the text';}
+  setTimeout(()=>{$('copy').textContent='Copy';},1800);
+});
+
+load($('h').value,true);
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#h').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
